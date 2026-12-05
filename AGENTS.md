@@ -17,3 +17,4 @@
 - Update the production report with actual evidence and external blockers. A passing local suite does not validate Cakto credentials, SMTP deliverability, Render ingress, capacity or legal details.
 - Landing sample media is licensed separately; preserve `docs/ASSET_CREDITS.md` and its visible photo credit. Use the real renderer for demo output; do not simulate playback time.
 - Operator preflight must stay opt-in, bounded and separate from entitlement. Never log provider payloads. A real diagnostic email needs explicit authorization and a durable at-most-once reservation; never retry an ambiguous result automatically.
+- Current checkout total is R$ 15.99 (R$ 15.00 base + R$ 0.99 buyer service fee). Verify official order baseAmount/amount and persist the total; never blindly change the Cakto product base to the advertised total.

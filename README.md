@@ -6,7 +6,7 @@ recorte manual, articulação opcional e controles avançados.
 
 **Modelo comercial:** dois previews gratuitos concluídos por identidade de navegador,
 sem cadastro. Preview de até 6 segundos com identificação Headbop. Acesso premium de
-R$ 15 em pagamento único libera MP4 completo e projeto editável XML Headbop, sem
+R$ 15,99 no total (produto de R$ 15,00 + taxa Cakto de R$ 0,99), em pagamento único, libera MP4 completo e projeto editável XML Headbop, sem
 limitação comercial de previews/downloads. Os limites técnicos continuam valendo.
 A aplicação só concede premium após confirmação do pedido na API Cakto e verificação
 do e-mail; o navegador não decide a autorização.

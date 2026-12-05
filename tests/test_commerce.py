@@ -66,7 +66,9 @@ def payload(event="purchase_approved", order_id=None):
             "id": order_id or str(uuid4()),
             "refId": uuid4().hex[:12],
             "status": "paid",
-            "amount": "15.00",
+            "amount": "15.99",
+            "baseAmount": "15.00",
+            "discount": "0.00",
             "currency": "BRL",
             "product": {"id": "product-test", "type": "unique"},
             "customer": {"email": "buyer@example.com"},
@@ -350,3 +352,28 @@ def test_offline_auth_migration_preserves_sessions_and_refuses_nonempty(service,
     assert service.auth.get_session(session["token"])["user"]["id"] == session["user"]["id"]
     with pytest.raises(ValueError, match="Destination must be empty"):
         migrate(source.path, service.auth)
+
+
+@pytest.mark.parametrize("field,value", [
+    ("amount", "15.00"), ("amount", "16.98"), ("amount", "15.989"),
+    ("amount", "NaN"), ("amount", "Infinity"),
+    ("baseAmount", "14.01"), ("baseAmount", "15.99"),
+    ("discount", "0.99"), ("discount", "-0.99"),
+])
+def test_checkout_price_mismatch_never_grants(service, monkeypatch, field, value):
+    event = payload()
+    event["data"][field] = value
+    approve(service, monkeypatch, event)
+    with service.auth._connect() as db:
+        assert db.execute("SELECT count(*) AS n FROM licenses").fetchone()["n"] == 0
+
+
+def test_checkout_total_is_persisted_and_recoverable(service, monkeypatch):
+    event = approve(service, monkeypatch)
+    with service.auth._connect() as db:
+        row = db.execute("SELECT amount_cents,currency FROM orders WHERE id=?",
+                         (event["data"]["id"],)).fetchone()
+        assert row["amount_cents"] == 1599 and row["currency"] == "BRL"
+    user = guest(service)
+    verify(service, user, event)
+    assert service.access(user)["premium"]
