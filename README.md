@@ -58,7 +58,8 @@ docker run --rm --env-file .env -p 3000:3000 headbop-ai
 ## Limites e formatos
 
 Imagem PNG/JPEG/WebP de até 20 MiB e 16 megapixels, normalizada até 1600 px.
-Áudio de 0,5–30 segundos, até 20 MiB, normalizado em WAV mono 22050 Hz.
+Áudio de até 20 MiB: selecione um trecho de 0,5–30 segundos antes de analisar.
+O trecho é normalizado em WAV mono 22050 Hz; o original temporário é removido.
 MP4 H.264/AAC: 24/30/60 FPS, saída 640/720/1080 e formatos original, quadrado ou
 vertical. As dimensões finais dependem do aspecto. XML v1/v2 incorpora imagem,
 áudio, máscara e animação conforme o esquema; não é XML genérico para outros editores.

@@ -22,3 +22,5 @@
 - Render scheduling: one active plus at most three waiting; server-derived premium priority, aging after two render budgets. Recheck paid quality and full render entitlement when dequeuing. Keep request/reservation budgets synchronized.
 
 - Analytics must never grant premium, create guest identities on public visits, persist raw IP/URL/referrer/user email, or wake the server on a timer. Admin data requires a live session and server-side OTP grant; keep codes session-bound, one-use, hashed and rate limited. Run scripts/analytics_browser_test.py and disposable Postgres tests for changes.
+
+- Audio clip form fields must be validated before native work, with FFmpeg seek/duration bounded and decoded output checked. Preserve full-file upload limit, network-protocol whitelist and XML duration contract. Queue offers must not bypass capacity or promise immediate admission.

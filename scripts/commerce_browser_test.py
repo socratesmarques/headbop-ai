@@ -9,6 +9,8 @@ import tempfile
 import time
 
 import httpx
+import numpy as np
+import soundfile as sf
 from playwright.sync_api import expect, sync_playwright
 from browser_smoke import media_files
 
@@ -21,6 +23,8 @@ def main():
     with tempfile.TemporaryDirectory(prefix="headbop-commercial-browser-") as folder:
         directory = Path(folder)
         image, audio = media_files(directory)
+        samples, sample_rate = sf.read(audio)
+        sf.write(audio, np.tile(samples, 15), sample_rate)
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
             port = sock.getsockname()[1]
@@ -106,6 +110,15 @@ def main():
                     expect(page.locator("#preview-allowance")).to_contain_text("2 de 2")
                     page.locator("#image-file").set_input_files(image)
                     page.locator("#audio-file").set_input_files(audio)
+                    expect(page.locator('#audio-trim')).to_be_visible()
+                    expect(page.locator('#trim-controls')).to_be_visible()
+                    page.locator('#trim-start').fill('30')
+                    page.locator('#trim-start').press('Tab')
+                    expect(page.locator('#trim-summary')).to_contain_text('0:30.0 → 1:00.0')
+                    for width in [320, 390, 1440]:
+                        page.set_viewport_size({'width':width,'height':1000})
+                        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), width
+                        page.screenshot(path=str(results / f'audio-trim-{width}.png'), full_page=True)
                     page.locator("#analyze-button").click()
                     expect(page.locator("#render-button")).to_be_enabled(timeout=120000)
                     expect(page.locator("#brush-panel")).to_be_hidden()
@@ -117,6 +130,14 @@ def main():
                         expect(page.locator('#' + control)).to_have_value(fallback_value)
                         page.locator('#purchase-close').click()
                     page.locator('#advanced-settings > summary').click()
+                    page.route('**/api/projects/*/render', lambda route: route.fulfill(status=429, json={'code':'queue_full','params':{'premium':False,'seconds':2}}) if route.request.method == 'POST' else route.continue_())
+                    page.locator('#render-button').click()
+                    expect(page.locator('#notice')).to_contain_text('Fila cheia')
+                    expect(page.locator('#queue-offer')).to_be_visible()
+                    page.locator('#queue-offer button').click()
+                    expect(page.locator('#purchase-dialog')).to_be_visible()
+                    page.locator('#purchase-close').click()
+                    page.unroute('**/api/projects/*/render')
                     page.locator("#render-button").click()
                     expect(page.locator("#preview-state")).to_have_text(
                         "PRONTO PARA DAR PLAY", timeout=120000
