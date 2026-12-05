@@ -38,6 +38,7 @@ def test_cakto_checks_scope_without_reading_orders(configured, monkeypatch):
     def handle(request):
         calls.append(request)
         if request.url.path.endswith("token/"):
+            assert request.content == b"client_id=test-client&client_secret=secret-never-log"
             return httpx.Response(200, json={"access_token": "private-token"})
         assert request.headers["Authorization"] == "Bearer private-token"
         assert request.url.path == "/public_api/orders/"
@@ -51,7 +52,8 @@ def test_cakto_checks_scope_without_reading_orders(configured, monkeypatch):
     assert calls[0].method == "POST" and calls[1].method == "GET"
 
 
-@pytest.mark.parametrize("status,expected", [(401, "auth_failed"), (403, "auth_failed"),
+@pytest.mark.parametrize("status,expected", [(400, "token_rejected_400"), (401, "token_rejected_401"),
+                                             (403, "token_rejected_403"),
                                              (500, "provider_error"), (302, "provider_error")])
 def test_cakto_failure_has_no_response_data(configured, monkeypatch, status, expected):
     real_client = httpx.Client
@@ -104,7 +106,10 @@ def test_smtp_real_attempt_uses_tls_and_only_requested_recipient(configured, smt
 
 @pytest.mark.parametrize("error,expected", [
     (ssl.SSLError("secret-never-log"), "tls_error"),
-    (smtplib.SMTPAuthenticationError(535, b"secret-never-log"), "auth_failed"),
+    (smtplib.SMTPAuthenticationError(535, b"secret-never-log"), "smtp_rejected_535"),
+    (smtplib.SMTPAuthenticationError(525, b"secret-never-log"), "smtp_rejected_525"),
+    (smtplib.SMTPAuthenticationError(450, b"secret-never-log"), "smtp_rejected_450"),
+    (smtplib.SMTPAuthenticationError(999, b"secret-never-log"), "auth_failed"),
     (TimeoutError("secret-never-log"), "network_error"),
 ])
 def test_smtp_failure_does_not_send_or_leak(configured, smtp, error, expected):
@@ -169,3 +174,22 @@ def test_only_whitelisted_output_logged(configured, monkeypatch, tmp_path, caplo
     preflight.run_startup_checks(AuthStore(tmp_path / "auth.db"))
     assert "secret-never-log" not in caplog.text
     assert "cakto=unavailable smtp=unavailable" in caplog.text
+
+
+@pytest.mark.parametrize("status", [401, 403])
+def test_orders_permission_error_is_distinct_from_token_error(configured, monkeypatch, status):
+    def handle(request):
+        if request.url.path.endswith("token/"):
+            return httpx.Response(200, json={"access_token": "private-token"})
+        return httpx.Response(status, text="secret-never-log")
+    real_client = httpx.Client
+    monkeypatch.setattr(preflight.httpx, "Client", lambda **kw: real_client(
+        **kw, transport=httpx.MockTransport(handle)))
+    assert preflight.check_cakto() == f"orders_rejected_{status}"
+
+
+def test_safe_error_codes_survive_logging_filter(configured, monkeypatch, tmp_path, caplog):
+    monkeypatch.setattr(preflight.subprocess, "run", lambda *a, **kw: SimpleNamespace(
+        returncode=0, stdout=b'{"cakto":"orders_rejected_403","smtp":"smtp_rejected_525"}'))
+    preflight.run_startup_checks(AuthStore(tmp_path / "auth.db"))
+    assert "cakto=orders_rejected_403 smtp=smtp_rejected_525" in caplog.text

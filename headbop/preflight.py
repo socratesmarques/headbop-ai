@@ -18,6 +18,10 @@ STATUSES = frozenset({
     "ok", "missing_config", "auth_failed", "provider_error", "network_error",
     "tls_error", "invalid_config", "not_requested", "accepted", "refused",
     "already_attempted", "not_sent", "unavailable", "timeout", "unknown",
+    "token_rejected_400", "token_rejected_401", "token_rejected_403",
+    "orders_rejected_401", "orders_rejected_403",
+    "smtp_rejected_450", "smtp_rejected_454", "smtp_rejected_525",
+    "smtp_rejected_534", "smtp_rejected_535",
 })
 
 
@@ -40,10 +44,9 @@ def check_cakto():
             response = client.post("token/", data={
                 "client_id": os.environ["CAKTO_CLIENT_ID"],
                 "client_secret": os.environ["CAKTO_CLIENT_SECRET"],
-                "grant_type": "client_credentials",
             })
             if response.status_code in (400, 401, 403):
-                return "auth_failed"
+                return f"token_rejected_{response.status_code}"
             if response.status_code != 200:
                 return "provider_error"
             token = response.json().get("access_token")
@@ -53,7 +56,7 @@ def check_cakto():
             with client.stream("GET", "orders/", params={"page_size": 1},
                                headers={"Authorization": f"Bearer {token}"}) as orders:
                 if orders.status_code in (401, 403):
-                    return "auth_failed"
+                    return f"orders_rejected_{orders.status_code}"
                 return "ok" if orders.status_code == 200 else "provider_error"
     except (httpx.HTTPError, OSError):
         return "network_error"
@@ -89,8 +92,11 @@ def check_smtp(send_email=False):
                 report["email"] = "unknown"
                 refused = smtp.send_message(message)
                 report["email"] = "refused" if refused else "accepted"
-    except smtplib.SMTPAuthenticationError:
-        report["smtp"] = "auth_failed"
+    except smtplib.SMTPAuthenticationError as exc:
+        # Fixed numeric codes distinguish credential/IP/account failures. Never
+        # expose smtp_error: server responses may echo credentials or addresses.
+        report["smtp"] = (f"smtp_rejected_{exc.smtp_code}"
+                          if exc.smtp_code in (450, 454, 525, 534, 535) else "auth_failed")
     except ssl.SSLError:
         report["smtp"] = "tls_error"
     except smtplib.SMTPRecipientsRefused:
