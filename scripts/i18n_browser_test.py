@@ -267,7 +267,7 @@ def main():
                         for key in ('home.title1', 'home.title2', 'home.title3', 'home.description',
                                     'home.howTitle', 'home.step2Text', 'home.openTitle'):
                             expect(page.locator(f'[data-i18n="{key}"]')).to_have_text(CATALOGS[language][key])
-                        expect(page.locator('.demo-character')).to_have_attribute(
+                        expect(page.locator('#demo-video')).to_have_attribute(
                             'aria-label', CATALOGS[language]['home.demoLabel'])
                         links = page.locator('#home a[href="https://github.com/socratesmarques/headbop-ai"]')
                         assert links.count() >= 2

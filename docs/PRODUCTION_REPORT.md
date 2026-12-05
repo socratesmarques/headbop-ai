@@ -3,9 +3,31 @@
 ## Resultado e condição de lançamento
 
 Implementação na branch `dev/production-commerce`, baseada em `531c2d3` da main.
-Não houve alteração nem deploy na produção atual. **O produto ainda não está
-homologado para abrir vendas**: faltam credenciais/configuração externa e testes
+Na entrega inicial, o deploy ainda não havia sido realizado (atualização abaixo).
+**O produto ainda não está homologado para abrir vendas**: faltam credenciais/configuração externa e testes
 reais dos provedores descritos abaixo. `CAKTO_ENABLED=0` é o padrão seguro.
+
+## Atualização após o merge e revisão da demonstração
+
+Em 05/12/2026, o commit `6bd881a` foi publicado no Render. A conexão com o Supabase
+foi configurada com papel restrito e certificado TLS. A validação HTTP real confirmou
+health/FFmpeg, sessão segura de visitante, dois previews disponíveis, bloqueio de
+premium adulterado e revogação da sessão no logout. Pagamentos seguem desativados;
+Cakto, entrega de e-mail e demais pendências operacionais não foram homologados.
+
+A revisão `dev/refine-landing-demo` substitui a ilustração por uma foto licenciada
+com vídeo de seis segundos gerado pelo motor v2. Remove os controles fictícios,
+o fundo claro e a moldura inclinada; usa pausa/progresso reais, pôster estático
+para movimento reduzido e pausa fora da tela. Foto e vídeo somam cerca de 803 KiB,
+servidos localmente; a home não chama serviços externos para carregar a mídia.
+Créditos, licença separada e reconstrução estão em `ASSET_CREDITS.md`.
+
+Validação local da revisão: Ruff, quatro suítes de navegador e verificação visual
+em desktop/mobile. Exercitados reprodução/pausa pelo teclado, movimento reduzido,
+interrupção fora da tela, falha de mídia com pôster e larguras de 320 a 1440 px.
+A suíte Python detectou que o crédito do fotógrafo precisava ser reconhecido como
+nome próprio no catálogo; corrigido e revalidado. Os testes de banco dedicados
+ficam para o PostgreSQL descartável do CI, sem tocar no Supabase de produção.
 
 ## Análise inicial e problemas corrigidos
 

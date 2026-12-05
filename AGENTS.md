@@ -15,3 +15,4 @@
 - Browser assertions must cover keyboard focus, closing the payment dialog, mobile overflow and preserved projects. Never disable backend authorization to fix a UI test.
 - New commercial text is currently Portuguese/English; the existing editor keeps all eight locales. Do not imply additional output formats or fabricated testimonials.
 - Update the production report with actual evidence and external blockers. A passing local suite does not validate Cakto credentials, SMTP deliverability, Render ingress, capacity or legal details.
+- Landing sample media is licensed separately; preserve `docs/ASSET_CREDITS.md` and its visible photo credit. Use the real renderer for demo output; do not simulate playback time.
