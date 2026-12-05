@@ -184,6 +184,9 @@ print(json.dumps(service.access(USER)))
                 == 1
             )
             run([*docker, "restart", app_name])
+            # Docker can reassign an ephemeral published port on restart.
+            base = "http://" + run([*docker, "port", app_name, "3107/tcp"])
+            state = None
             for _ in range(80):
                 try:
                     state = httpx.get(base + "/api/access", headers=headers)
@@ -192,6 +195,9 @@ print(json.dumps(service.access(USER)))
                 except httpx.HTTPError:
                     pass
                 time.sleep(0.5)
+            if state is None or state.status_code != 200:
+                logs = run([*docker, "logs", app_name])
+                raise AssertionError("App did not recover after restart: " + logs[-2000:].replace(password, "[redacted]"))
             assert state.json()["remaining"] == 1
             assert httpx.post(base + "/api/checkout", headers=headers, json={}).status_code == 503
             assert run([*docker, "exec", app_name, "id", "-u"]) == "10001"

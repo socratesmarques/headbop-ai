@@ -51,8 +51,7 @@ Pillow 12.3.0; o runtime agora usa Pillow 13.0.0.
 ## Evidências de validação
 
 - Base original: **484 testes Python passaram**.
-- Revisão final: **537 testes passaram**, considerando a suíte completa e a
-  reexecução do teste de migração após corrigir seu import no harness. Um caso
+- Suíte completa final: **537 testes passaram** em 94,61 segundos. Um caso
   é pulado intencionalmente: migração para SQLite, pois o destino é PostgreSQL.
   Inclui compensação de confirmação SQL perdida e preservação de sessões na migração.
   Há um aviso de depreciação do TestClient/HTTPX, sem falha de execução.

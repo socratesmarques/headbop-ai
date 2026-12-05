@@ -182,7 +182,7 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
                 yield
             finally:
                 stop.set()
-                for cancellation in cancellations.values():
+                for cancellation in tuple(cancellations.values()):
                     cancellation.set()
                 pool.shutdown(wait=True)
                 cleaner.join(timeout=1)
