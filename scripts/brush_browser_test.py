@@ -76,6 +76,8 @@ def run_case(browser, base_url, *, mobile=False):
         if path in {'/api/auth/session', '/api/auth/guest'}:
             body = {'user': {'id': 'b' * 32, 'username': 'visitor', 'guest': True},
                     'csrf': 'test-csrf', 'expires_at': time.time() + 3600}
+        elif path == '/api/access':
+            body = {'premium': True, 'remaining': None, 'payments_available': False}
         elif path == '/api/projects' and method == 'GET':
             body = {'projects': []}
         elif path.endswith('/paint'):
@@ -99,11 +101,15 @@ def run_case(browser, base_url, *, mobile=False):
         page.locator('#image-file').set_input_files({'name': 'character.png', 'mimeType': 'image/png', 'buffer': IMAGE.getvalue()})
         page.locator('#audio-file').set_input_files({'name': 'beat.wav', 'mimeType': 'audio/wav', 'buffer': b'fixture-audio'})
         page.locator('#analyze-button').click()
+        expect(page.locator('#render-button')).to_be_enabled()
+        page.locator('#paint-region').click()
         expect(page.locator('#brush-panel')).to_be_visible()
         expect(page.locator('#render-button')).to_be_disabled()
-        expect(page.locator('#select-head')).to_be_hidden()
+        expect(page.locator('#select-head')).to_be_disabled()
         assert not any(path.endswith('/render') for _, path, _ in requests)
-        assert page.evaluate('brush.base') == 'empty', 'Automatic mask must not silently choose the movement'
+        assert page.evaluate('brush.base') == 'current', 'Optional brush preserves the automatic selection'
+        page.locator('#brush-clear').click()
+        assert page.evaluate('brush.base') == 'empty'
         expect(page.locator('#brush-smart')).to_be_checked()
         # Deliberately letterbox the square source. Strokes must remain in image
         # coordinates, not accidentally include the surrounding CSS space.

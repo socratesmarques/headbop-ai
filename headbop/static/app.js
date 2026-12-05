@@ -1,4 +1,4 @@
-/* Headbop's preview plays the exact MP4 served by the download endpoint. */
+/* Local preview playback; full commercial exports are authorized by the server. */
 "use strict";
 
 const $ = (id) => document.getElementById(id);
@@ -45,6 +45,7 @@ async function request(url, options = {}) {
       const response = await fetch(url, { ...fetchOptions, headers, signal: controller.signal });
       if (response.status === 401) window.headbopAuth?.expired();
       if (!response.ok) {
+        if (response.status === 402) window.headbopCommerce?.open();
         let body = {};
         try { body = await response.json(); } catch (_) { /* A proxy may return HTML. */ }
         const message = i18n.errorMessage(body);
@@ -183,7 +184,7 @@ function showView(view) {
     const rig = state.project.rig;
     i18n.bindText(note, rig?.warning || (rig?.kind === "head-body" ? "Pivôs de corpo e cabeça. Marque a cabeça para ajustar a divisão das camadas." : "Movimento em uma camada. Marque a cabeça para tentar separar cabeça e corpo."));
   }
-  if (!state.selecting) text("preview-caption", view === "video" ? "Este é o mesmo MP4 que você vai baixar" : { source: "Imagem de origem", mask: "Máscara do personagem", rig: "Pivôs de rotação · corpo em verde, cabeça em âmbar" }[view]);
+  if (!state.selecting) text("preview-caption", view === "video" ? (state.previewOnly ? "commerce.previewCaption" : "Este é o mesmo MP4 que você vai baixar") : { source: "Imagem de origem", mask: "Máscara do personagem", rig: "Pivôs de rotação · corpo em verde, cabeça em âmbar" }[view]);
   drawImage();
   refreshControls();
 }
@@ -424,11 +425,9 @@ $("upload-form").addEventListener("submit", async (event) => {
   catch (error) { handleError(error); }
   finally { setBusy(false); }
   if (created) {
-    // Analysis prepares media; choosing what moves is an explicit creative step.
-    state.selectionRequired = true; state.mode = "subject";
-    state.dirty = true; startBrush(false);
-    previewStatus("brush.ready"); text("render-hint", "brush.startHint");
-    notice("brush.startHint");
+    state.selectionRequired = false;
+    previewStatus("commerce.autoReady"); text("render-hint", "commerce.autoHint");
+    refreshControls();
   }
 });
 
@@ -440,7 +439,16 @@ document.querySelectorAll("[data-mode]").forEach((button) => button.addEventList
   else if (state.selectionRequired || !state.project.segmentation.available) startBrush(false);
   dirty();
 }));
-document.querySelectorAll("[data-motion]").forEach((button) => button.addEventListener("click", () => { state.motion = button.dataset.motion; dirty(); }));
+document.querySelectorAll("[data-motion]").forEach((button) => button.addEventListener("click", async () => {
+  if (!state.project || state.busy) return;
+  if (state.engine === "legacy") { state.motion = button.dataset.motion; dirty(); return; }
+  setBusy(true);
+  try {
+    if (state.dirty) await saveSettings();
+    await loadProject(await request(`/api/projects/${state.project.id}/preset?motion=${button.dataset.motion}`, { method: "POST" }));
+  } catch (error) { handleError(error); }
+  finally { setBusy(false); }
+}));
 document.querySelectorAll("[data-view]").forEach((button) => button.addEventListener("click", () => showView(button.dataset.view)));
 $("engine").addEventListener("change", () => {
   state.engine = $("engine").value;
@@ -472,8 +480,9 @@ function renderBudgetSeconds(result) {
   return Number.isFinite(value) && value > 0 ? Math.min(value, 3630) : 630;
 }
 
-async function renderProject() {
+async function renderProject(full = false) {
   if (!state.project || state.busy || state.selecting || state.selectionRequired) return;
+  if (!full && !await window.headbopCommerce?.canRender()) return;
   try { settings(); } catch (error) { handleError(error); return; }
   const token = ++renderToken;
   let deadline = Date.now() + 30000;
@@ -481,7 +490,8 @@ async function renderProject() {
   try {
     if (state.dirty) await saveSettings(deadline);
     const endpoint = `/api/projects/${state.project.id}/render`;
-    const accepted = await request(endpoint, { method: "POST", deadline });
+    const accepted = await request(endpoint + (full ? "?full=true" : ""), { method: "POST", deadline });
+    $("cancel-render").hidden = false;
     deadline = Date.now() + renderBudgetSeconds(accepted) * 1000;
     while (token === renderToken) {
       const result = await request(endpoint, { deadline });
@@ -491,13 +501,15 @@ async function renderProject() {
       if (result.status === "error") { const message = i18n.errorMessage({ code: result.code || "render_failed", detail: result.error, params: result.params }); throw messageError(message.key, message.params); }
       if (result.status === "ready") {
         updateProgress(100);
+        state.previewOnly = Boolean(result.preview_only);
         state.videoURL = `${result.video_url || `/api/projects/${state.project.id}/video`}?v=${Date.now()}`;
         const video = $("preview-video"); video.src = state.videoURL; video.load();
         state.dirty = false; showView("video");
         previewStatus("PRONTO PARA DAR PLAY", "ready");
         text("render-hint", "Dê play no vídeo ou baixe sua criação.");
         renderButton("Gerar novamente", "↻");
-        $("download-video").href = `${state.videoURL}&download=true`;
+        $("download-video").href = `/api/projects/${state.project.id}/video?download=true`;
+        await window.headbopCommerce?.refresh();
         text("timeline-hint", "Arraste a linha do tempo ou toque no mapa para explorar o vídeo.");
         notice("Seu vídeo está pronto. Use o play da prévia para ouvir e assistir.");
         updatePlayhead(); break;
@@ -506,9 +518,19 @@ async function renderProject() {
       await new Promise((resolve) => setTimeout(resolve, Math.min(1000, Math.max(0, deadline - Date.now()))));
     }
   } catch (error) { handleError(error); previewStatus("REVISE E TENTE NOVAMENTE", "dirty"); }
-  finally { setBusy(false); }
+  finally {
+    $("cancel-render").hidden = true; setBusy(false);
+    const access = await window.headbopCommerce?.refresh();
+    if (state.videoURL && access && !access.premium && access.remaining === 0) window.headbopCommerce.open();
+  }
 }
-$("render-button").addEventListener("click", renderProject);
+$("render-button").addEventListener("click", () => renderProject());
+$("cancel-render").addEventListener("click", async () => {
+  $("cancel-render").disabled = true;
+  try { await request(`/api/projects/${state.project.id}/render/cancel`, { method: "POST" }); }
+  catch (error) { handleError(error); }
+  finally { $("cancel-render").disabled = false; }
+});
 
 function cancelSelection() {
   brush.close(); $("brush-panel").hidden = true;
@@ -647,6 +669,7 @@ $("download-project").addEventListener("click", async (event) => {
   event.preventDefault();
   if (!state.project || state.busy) return;
   if (brush.active || state.selectionRequired) { notice("brush.pending", true); return; }
+  if (!await window.headbopCommerce?.requirePremium()) return;
   try { settings(); } catch (error) { handleError(error); return; }
   setBusy(true, "Salvando imagem, áudio e movimento…"); notice("");
   try {
@@ -660,7 +683,19 @@ $("download-project").addEventListener("click", async (event) => {
   } catch (error) { handleError(error); }
   finally { setBusy(false); }
 });
-$("download-video").addEventListener("click", (event) => { if (event.currentTarget.classList.contains("disabled")) event.preventDefault(); });
+$("download-video").addEventListener("click", async (event) => {
+  event.preventDefault();
+  if (!state.project || state.busy || !state.videoURL) return;
+  if (!await window.headbopCommerce?.requirePremium()) return;
+  if (state.previewOnly) await renderProject(true);
+  if (state.previewOnly || !state.videoURL) return;
+  try {
+    const blob = await request(`/api/projects/${state.project.id}/video?download=true`, { responseType: "blob", timeout: 120000 });
+    const url = URL.createObjectURL(blob), anchor = document.createElement("a");
+    anchor.href = url; anchor.download = "headbop.mp4"; document.body.append(anchor); anchor.click(); anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  } catch (error) { handleError(error); }
+});
 
 $("clear-project").addEventListener("click", async () => {
   if (!state.project || state.busy) return;

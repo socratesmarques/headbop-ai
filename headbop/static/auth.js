@@ -74,6 +74,7 @@
       const changed = user && user.id !== session.user.id;
       user = session.user;
       csrf = session.csrf;
+      document.dispatchEvent(new Event("headbop:session"));
       if (mustReload || changed) {
         history.replaceState(null, "", "#studio");
         window.location.reload();
