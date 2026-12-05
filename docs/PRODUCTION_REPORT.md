@@ -159,3 +159,14 @@ Pillow 12.3.0; o runtime agora usa Pillow 13.0.0.
 - Credenciais externas, recebimento do e-mail, webhook e compra real ainda dependem
   da validação operacional após este deploy. Não considerar esses testes unitários
   prova de funcionamento das contas externas.
+
+### Evidência externa e refinamento do diagnóstico
+
+- CI do PR #8: **555 testes passaram, 1 skip**, quatro fluxos de navegador, auditoria
+  e build/smoke Docker passaram. Deploy `dep-dca6mkbtqb8s73fog9gg` ficou Live.
+- Em 05/12/2026 às 16:53 e 17:07 (São Paulo), as verificações reais do Render
+  retornaram `cakto=auth_failed smtp=auth_failed email=not_sent`, inclusive após
+  atualização das credenciais pelo operador. Nenhum e-mail foi enviado.
+- Vendas permanecem desligadas. Para diferenciar credenciais, escopo, IP e conta
+  sem expor respostas, o diagnóstico agora identifica a etapa Cakto e códigos
+  HTTP/SMTP previamente permitidos. O motivo específico ainda requer nova execução.

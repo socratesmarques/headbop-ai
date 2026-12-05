@@ -143,3 +143,20 @@ A conta transacional também deve estar habilitada. Não são garantias de entre
 Referências: [Render Free](https://render.com/docs/free),
 [SMTP Brevo](https://help.brevo.com/hc/en-us/articles/7924908994450-Send-transactional-emails-using-Brevo-SMTP),
 [portas Brevo](https://help.brevo.com/hc/en-us/articles/10905415650322-Which-SMTP-port-should-I-use-Port-587-465-or-2525).
+
+### Interpretar recusas do diagnóstico
+
+- `token_rejected_400/401/403`: recusa na emissão do token Cakto. Confira o par de
+  credenciais, estado da chave e escopos; a consulta de pedidos ainda não ocorreu.
+- `orders_rejected_401/403`: o token foi emitido, mas a consulta foi recusada.
+  Confira `read` e `orders`, restrições da conta e validade do token.
+- `smtp_rejected_535`: a Brevo não verificou login/chave SMTP.
+- `smtp_rejected_525`: segundo a Brevo, IP de origem não autorizado. Confira o
+  alerta de segurança e autorize apenas a origem legítima; não desative a proteção
+  global por tentativa. `450` pode indicar conta transacional ainda sem ativação;
+  `454` indica falha temporária de autenticação.
+
+Somente códigos numéricos conhecidos são registrados. Textos das respostas e
+conteúdo das credenciais continuam privados. O diagnóstico OAuth usa os mesmos
+campos documentados que o cliente de pedidos (`client_id` e `client_secret`).
+Referência: [recusas SMTP Brevo](https://help.brevo.com/hc/en-us/articles/115000188150-Troubleshooting-Issues-with-Brevo-SMTP).
