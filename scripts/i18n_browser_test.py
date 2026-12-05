@@ -265,14 +265,12 @@ def main():
                         expect(page.locator('#language-select')).to_have_value(language)
                         expect(page.locator('#home')).to_be_visible()
                         for key in ('home.title1', 'home.title2', 'home.title3', 'home.description',
-                                    'home.howTitle', 'home.step2Text', 'home.openTitle'):
+                                    'home.howTitle', 'home.step2Text'):
                             expect(page.locator(f'[data-i18n="{key}"]')).to_have_text(CATALOGS[language][key])
                         expect(page.locator('#demo-video')).to_have_attribute(
                             'aria-label', CATALOGS[language]['home.demoLabel'])
                         links = page.locator('#home a[href="https://github.com/socratesmarques/headbop-ai"]')
-                        assert links.count() >= 2
-                        for link in links.all():
-                            expect(link).to_have_attribute('rel', 'noopener noreferrer')
+                        expect(links).to_have_count(0)
                         overflow(page)
                     assert not any(urlsplit(url).path == '/api/auth/guest' for url in requests), requests
                     page.locator('#start-creating').click()
@@ -327,7 +325,7 @@ def main():
                     security_and_error_bindings(page)
                     assert not errors, errors
                     context.close()
-                print('PASS: home-first and free guest entry; GitHub links; 8 locales × desktop/390px/320px; home/brush translations and persistence; dynamic instructions, warnings, '
+                print('PASS: home-first and free guest entry; no public GitHub links; 8 locales × desktop/390px/320px; home/brush translations and persistence; dynamic instructions, warnings, '
                       'summary, progress ARIA; filenames preserved; 100 switches settle; fetch/body deadlines '
                       'and render POST failure release busy state; queued jobs use a fixed server budget; '
                       'CSRF, expired-session UI and error bindings; no JS errors.')
