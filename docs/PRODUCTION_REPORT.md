@@ -186,3 +186,10 @@ Pillow 12.3.0; o runtime agora usa Pillow 13.0.0.
   obrigatória antes de declarar a operação comercial validada.
 - Testes acrescentados para total persistido/recuperação, totais/base/descontos
   divergentes, valores não finitos e apresentação do preço em telas pequenas.
+
+## Abertura solicitada pelo operador — 05/12/2026
+
+O operador solicitou habilitar vendas com o total de R$ 15,99 e remover os links
+GitHub da interface pública. OAuth Cakto, autenticação SMTP e recebimento do e-mail
+foram confirmados. Compra real, assinatura do webhook em produção e recuperação
+de uma licença paga continuam pendentes; habilitar checkout não certifica esse fluxo.
