@@ -90,3 +90,6 @@ com fallback inglês nos outros idiomas; páginas de termos, privacidade e supor
 estão em português. Suporte comercial: Socrates — socratescosta5555@gmail.com.
 
 Licença do código: [MIT](LICENSE).
+
+A demonstração da home usa uma foto licenciada e um vídeo gerado pelo motor v2.
+Consulte [créditos e reconstrução da mídia](docs/ASSET_CREDITS.md).

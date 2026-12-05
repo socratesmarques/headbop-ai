@@ -328,10 +328,10 @@
     "home.create": "Criar meu vídeo",
     "home.code": "Explorar o código",
     "home.free": "2 previews gratuitos. Sem cadastro. Premium por R$ 15.",
-    "home.demo": "DO TRAÇO AO MOVIMENTO",
-    "home.demoCaption": "Você escolhe o que ganha vida.",
+    "home.demo": "FOTO. BATIDA. MOVIMENTO.",
+    "home.demoCaption": "Uma foto real. Um novo ritmo.",
     "home.selected": "ÁREA SELECIONADA",
-    "home.demoLabel": "Ilustração de um personagem com fones, com a cabeça selecionada para se mover.",
+    "home.demoLabel": "Demonstração de um retrato com fones de ouvido animado pelo Headbop.",
     "home.pause": "Pausar demonstração",
     "home.play": "Reproduzir demonstração",
     "home.strip1": "Pincel inteligente",
@@ -448,7 +448,10 @@
     "error.service_unavailable": "O serviço está temporariamente indisponível. Tente novamente em instantes.",
     "Preview gratuito: até 6 segundos, com identificação Headbop.": "Preview gratuito: até 6 segundos, com identificação Headbop.",
     "Confira o movimento antes de exportar": "Confira o movimento antes de exportar",
-    "Informações comerciais": "Informações comerciais"
+    "Informações comerciais": "Informações comerciais",
+    "home.demoResult": "Feito no Headbop",
+    "home.demoSilent": "Sem áudio",
+    "home.demoUnavailable": "Vídeo indisponível. Exibindo a foto original."
   },
   "en": {
     "Headbop AI — Imagem no ritmo": "Headbop AI — Image to the beat",
@@ -776,10 +779,10 @@
     "home.create": "Create my video",
     "home.code": "Explore the code",
     "home.free": "2 free previews. No signup. Premium for R$ 15.",
-    "home.demo": "FROM BRUSHSTROKE TO MOTION",
-    "home.demoCaption": "You choose what comes to life.",
+    "home.demo": "PHOTO. BEAT. MOTION.",
+    "home.demoCaption": "A real photo. A new rhythm.",
     "home.selected": "SELECTED AREA",
-    "home.demoLabel": "Illustration of a character wearing headphones, with its head selected to move.",
+    "home.demoLabel": "Demo of a portrait with headphones animated by Headbop.",
     "home.pause": "Pause demo",
     "home.play": "Play demo",
     "home.strip1": "Smart brush",
@@ -896,7 +899,10 @@
     "error.service_unavailable": "The service is temporarily unavailable. Please try again shortly.",
     "Preview gratuito: até 6 segundos, com identificação Headbop.": "Free preview: up to 6 seconds, with a Headbop label.",
     "Confira o movimento antes de exportar": "Check the movement before exporting",
-    "Informações comerciais": "Commercial information"
+    "Informações comerciais": "Commercial information",
+    "home.demoResult": "Made with Headbop",
+    "home.demoSilent": "No audio",
+    "home.demoUnavailable": "Video unavailable. Showing the original photo."
   },
   "es": {
     "Headbop AI — Imagem no ritmo": "Headbop AI — Imagen al ritmo",
@@ -1224,10 +1230,10 @@
     "home.create": "Crear mi vídeo",
     "home.code": "Explorar el código",
     "home.free": "2 vistas previas gratis. Sin registro. Premium por R$ 15.",
-    "home.demo": "DEL TRAZO AL MOVIMIENTO",
-    "home.demoCaption": "Tú eliges qué cobra vida.",
+    "home.demo": "FOTO. RITMO. MOVIMIENTO.",
+    "home.demoCaption": "Una foto real. Un nuevo ritmo.",
     "home.selected": "ÁREA SELECCIONADA",
-    "home.demoLabel": "Ilustración de un personaje con auriculares y la cabeza seleccionada para moverse.",
+    "home.demoLabel": "Demostración de un retrato con auriculares animado por Headbop.",
     "home.pause": "Pausar demostración",
     "home.play": "Reproducir demostración",
     "home.strip1": "Pincel inteligente",
@@ -1344,7 +1350,10 @@
     "error.service_unavailable": "The service is temporarily unavailable. Please try again shortly.",
     "Preview gratuito: até 6 segundos, com identificação Headbop.": "Free preview: up to 6 seconds, with a Headbop label.",
     "Confira o movimento antes de exportar": "Check the movement before exporting",
-    "Informações comerciais": "Commercial information"
+    "Informações comerciais": "Commercial information",
+    "home.demoResult": "Hecho con Headbop",
+    "home.demoSilent": "Sin audio",
+    "home.demoUnavailable": "Vídeo no disponible. Se muestra la foto original."
   },
   "fr": {
     "Headbop AI — Imagem no ritmo": "Headbop AI — L’image en rythme",
@@ -1672,10 +1681,10 @@
     "home.create": "Créer ma vidéo",
     "home.code": "Explorer le code",
     "home.free": "2 aperçus gratuits. Sans inscription. Premium à 15 R$.",
-    "home.demo": "DU COUP DE PINCEAU AU MOUVEMENT",
-    "home.demoCaption": "Choisissez ce qui prend vie.",
+    "home.demo": "PHOTO. RYTHME. MOUVEMENT.",
+    "home.demoCaption": "Une vraie photo. Un nouveau rythme.",
     "home.selected": "ZONE SÉLECTIONNÉE",
-    "home.demoLabel": "Illustration d’un personnage portant un casque, dont la tête est sélectionnée pour bouger.",
+    "home.demoLabel": "Démonstration d’un portrait avec un casque animé par Headbop.",
     "home.pause": "Mettre la démonstration en pause",
     "home.play": "Lire la démonstration",
     "home.strip1": "Pinceau intelligent",
@@ -1792,7 +1801,10 @@
     "error.service_unavailable": "The service is temporarily unavailable. Please try again shortly.",
     "Preview gratuito: até 6 segundos, com identificação Headbop.": "Free preview: up to 6 seconds, with a Headbop label.",
     "Confira o movimento antes de exportar": "Check the movement before exporting",
-    "Informações comerciais": "Commercial information"
+    "Informações comerciais": "Commercial information",
+    "home.demoResult": "Créé avec Headbop",
+    "home.demoSilent": "Sans audio",
+    "home.demoUnavailable": "Vidéo indisponible. Affichage de la photo originale."
   },
   "de": {
     "Headbop AI — Imagem no ritmo": "Headbop AI — Bild im Takt",
@@ -2120,10 +2132,10 @@
     "home.create": "Mein Video erstellen",
     "home.code": "Code entdecken",
     "home.free": "2 kostenlose Vorschauen. Ohne Anmeldung. Premium für R$ 15.",
-    "home.demo": "VOM PINSELSTRICH ZUR BEWEGUNG",
-    "home.demoCaption": "Du entscheidest, was lebendig wird.",
+    "home.demo": "FOTO. BEAT. BEWEGUNG.",
+    "home.demoCaption": "Ein echtes Foto. Ein neuer Rhythmus.",
     "home.selected": "AUSGEWÄHLTER BEREICH",
-    "home.demoLabel": "Illustration einer Figur mit Kopfhörern, deren Kopf für die Bewegung ausgewählt ist.",
+    "home.demoLabel": "Demo eines von Headbop animierten Porträts mit Kopfhörern.",
     "home.pause": "Demo pausieren",
     "home.play": "Demo abspielen",
     "home.strip1": "Intelligenter Pinsel",
@@ -2240,7 +2252,10 @@
     "error.service_unavailable": "The service is temporarily unavailable. Please try again shortly.",
     "Preview gratuito: até 6 segundos, com identificação Headbop.": "Free preview: up to 6 seconds, with a Headbop label.",
     "Confira o movimento antes de exportar": "Check the movement before exporting",
-    "Informações comerciais": "Commercial information"
+    "Informações comerciais": "Commercial information",
+    "home.demoResult": "Mit Headbop erstellt",
+    "home.demoSilent": "Ohne Ton",
+    "home.demoUnavailable": "Video nicht verfügbar. Das Originalfoto wird angezeigt."
   },
   "it": {
     "Headbop AI — Imagem no ritmo": "Headbop AI — Immagini a ritmo",
@@ -2568,10 +2583,10 @@
     "home.create": "Crea il mio video",
     "home.code": "Esplora il codice",
     "home.free": "2 anteprime gratuite. Senza registrazione. Premium a R$ 15.",
-    "home.demo": "DALLA PENNELLATA AL MOVIMENTO",
-    "home.demoCaption": "Scegli tu cosa prende vita.",
+    "home.demo": "FOTO. RITMO. MOVIMENTO.",
+    "home.demoCaption": "Una foto vera. Un nuovo ritmo.",
     "home.selected": "AREA SELEZIONATA",
-    "home.demoLabel": "Illustrazione di un personaggio con le cuffie e la testa selezionata per muoversi.",
+    "home.demoLabel": "Dimostrazione di un ritratto con cuffie animato da Headbop.",
     "home.pause": "Metti in pausa la demo",
     "home.play": "Riproduci la demo",
     "home.strip1": "Pennello intelligente",
@@ -2688,7 +2703,10 @@
     "error.service_unavailable": "The service is temporarily unavailable. Please try again shortly.",
     "Preview gratuito: até 6 segundos, com identificação Headbop.": "Free preview: up to 6 seconds, with a Headbop label.",
     "Confira o movimento antes de exportar": "Check the movement before exporting",
-    "Informações comerciais": "Commercial information"
+    "Informações comerciais": "Commercial information",
+    "home.demoResult": "Creato con Headbop",
+    "home.demoSilent": "Senza audio",
+    "home.demoUnavailable": "Video non disponibile. Viene mostrata la foto originale."
   },
   "zh-CN": {
     "Headbop AI — Imagem no ritmo": "Headbop AI — 图片随节奏舞动",
@@ -3016,10 +3034,10 @@
     "home.create": "制作我的视频",
     "home.code": "探索源代码",
     "home.free": "2 次免费预览。无需注册。高级访问 R$ 15。",
-    "home.demo": "从笔触到动感",
-    "home.demoCaption": "由你决定哪里动起来。",
+    "home.demo": "照片 · 节拍 · 动感",
+    "home.demoCaption": "真实照片，全新节奏。",
     "home.selected": "已选区域",
-    "home.demoLabel": "戴耳机的人物插画，头部已选中并随节奏移动。",
+    "home.demoLabel": "由 Headbop 制作的戴耳机人像动画演示。",
     "home.pause": "暂停演示",
     "home.play": "播放演示",
     "home.strip1": "智能画笔",
@@ -3136,7 +3154,10 @@
     "error.service_unavailable": "The service is temporarily unavailable. Please try again shortly.",
     "Preview gratuito: até 6 segundos, com identificação Headbop.": "Free preview: up to 6 seconds, with a Headbop label.",
     "Confira o movimento antes de exportar": "Check the movement before exporting",
-    "Informações comerciais": "Commercial information"
+    "Informações comerciais": "Commercial information",
+    "home.demoResult": "使用 Headbop 制作",
+    "home.demoSilent": "无音频",
+    "home.demoUnavailable": "视频暂不可用，显示原始照片。"
   },
   "hi": {
     "Headbop AI — Imagem no ritmo": "Headbop AI — तस्वीरों को ताल दें",
@@ -3464,10 +3485,10 @@
     "home.create": "मेरा वीडियो बनाएँ",
     "home.code": "कोड देखें",
     "home.free": "2 मुफ़्त प्रीव्यू। बिना पंजीकरण। प्रीमियम R$ 15 में।",
-    "home.demo": "ब्रश की लकीर से हलचल तक",
-    "home.demoCaption": "आप चुनें कि कौन-सा हिस्सा जीवंत हो।",
+    "home.demo": "फ़ोटो। ताल। हलचल।",
+    "home.demoCaption": "असली फ़ोटो। नई लय।",
     "home.selected": "चुना हुआ क्षेत्र",
-    "home.demoLabel": "हेडफ़ोन पहने पात्र का चित्र, जिसमें सिर को हिलने के लिए चुना गया है।",
+    "home.demoLabel": "हेडफ़ोन पहने व्यक्ति की फ़ोटो को Headbop से एनिमेट करने का डेमो।",
     "home.pause": "डेमो रोकें",
     "home.play": "डेमो चलाएँ",
     "home.strip1": "स्मार्ट ब्रश",
@@ -3584,7 +3605,10 @@
     "error.service_unavailable": "The service is temporarily unavailable. Please try again shortly.",
     "Preview gratuito: até 6 segundos, com identificação Headbop.": "Free preview: up to 6 seconds, with a Headbop label.",
     "Confira o movimento antes de exportar": "Check the movement before exporting",
-    "Informações comerciais": "Commercial information"
+    "Informações comerciais": "Commercial information",
+    "home.demoResult": "Headbop से बनाया गया",
+    "home.demoSilent": "बिना ऑडियो",
+    "home.demoUnavailable": "वीडियो उपलब्ध नहीं है। मूल फ़ोटो दिखाई जा रही है।"
   }
 };
   const supported = ["pt-BR", "en", "es", "fr", "de", "it", "zh-CN", "hi"];

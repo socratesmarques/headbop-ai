@@ -41,34 +41,20 @@
         <p class="hero-footnote"><span aria-hidden="true">✓</span> <span data-i18n="home.free">Grátis. Sem cadastro. Direto no navegador.</span></p>
         <div id="home-notice" class="home-notice" role="status" aria-live="polite" hidden></div>
       </div>
-      <div class="hero-art" id="hero-demo">
-        <div class="demo-top"><span class="demo-dots" aria-hidden="true"><i></i><i></i><i></i></span><span data-i18n="home.demo">DO TRAÇO AO MOVIMENTO</span><span aria-hidden="true">01 / 03</span></div>
+      <figure class="hero-art" id="hero-demo">
+        <div class="demo-top"><span data-i18n="home.demo">FOTO. BATIDA. MOVIMENTO.</span><span class="demo-format">MP4</span></div>
         <div class="demo-scene">
-          <span class="scene-spark spark-one" aria-hidden="true">✦</span><span class="scene-spark spark-two" aria-hidden="true">✳</span>
-          <svg class="demo-character" viewBox="0 0 460 440" role="img" data-i18n-aria="home.demoLabel" aria-label="Ilustração de um personagem com fones, com a cabeça selecionada para se mover.">
-            <ellipse cx="231" cy="405" rx="110" ry="13" fill="#191d23" opacity=".12"/>
-            <path d="M142 415v-99c0-49 39-81 88-81s88 32 88 81v99" fill="#7862f3" stroke="#22252b" stroke-width="4"/>
-            <path d="M141 326 103 376l34 22 31-31m150-41 39 50-34 22-31-31" fill="#7862f3" stroke="#22252b" stroke-width="4" stroke-linejoin="round"/>
-            <path d="M190 263c6 22 72 22 80 0" fill="#e5944d" stroke="#22252b" stroke-width="4"/>
-            <g class="demo-head">
-              <path d="M141 153c0-62 39-96 89-96s89 34 89 96v67c0 43-40 75-89 75s-89-32-89-75Z" fill="#ffb76d" stroke="#22252b" stroke-width="4"/>
-              <path d="M142 158c-8-51 17-105 59-109 10-32 47-32 62-14 43-6 63 23 60 58 26 19 12 56-7 67-12-8-15-30-13-43-39 11-67-8-76-28-16 34-54 46-85 37" fill="#22252b"/>
-              <path d="M141 189c-13-2-20 12-17 24 3 12 10 17 19 17m174-41c13-2 20 12 17 24-3 12-10 17-19 17" fill="#ffb76d" stroke="#22252b" stroke-width="4"/>
-              <path d="M180 187q14-15 28 0m48 0q14-15 28 0" fill="none" stroke="#22252b" stroke-width="5" stroke-linecap="round"/>
-              <path d="M209 229q21 27 43 0Z" fill="#fff9ed" stroke="#22252b" stroke-width="4" stroke-linejoin="round"/>
-              <path d="m233 193-5 20h10" fill="none" stroke="#c9753d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M126 178v-38c0-65 45-100 105-100s105 35 105 100v38" fill="none" stroke="#b9ee54" stroke-width="16"/>
-              <rect x="115" y="168" width="31" height="62" rx="12" fill="#b9ee54" stroke="#22252b" stroke-width="4"/><rect x="315" y="168" width="31" height="62" rx="12" fill="#b9ee54" stroke="#22252b" stroke-width="4"/>
-              <path d="M103 150C85 74 153 16 228 16c86-3 145 68 130 150l-5 72c-15 52-76 82-126 78-71 2-124-37-130-84Z" fill="none" stroke="#516a21" stroke-width="2" stroke-dasharray="7 7"/>
-            </g>
-            <path d="M217 338h26m-13-13v26" stroke="#e7e1ff" stroke-width="5" stroke-linecap="round"/>
-          </svg>
-          <span class="selection-tag"><i aria-hidden="true"></i><span data-i18n="home.selected">ÁREA SELECIONADA</span></span>
-          <div class="brush-cursor-art" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="m21 4 7 7-13 13-7-7Z" fill="#22252b"/><path d="M7 21c-6 1-1 7-5 9 8 2 13-3 10-7Z" fill="#22252b"/></svg><span>+</span></div>
+          <video id="demo-video" class="demo-media" width="800" height="1200" muted loop playsinline preload="none" poster="/static/demo-photo.jpg" data-src="/static/demo-motion.mp4" data-i18n-aria="home.demoLabel" aria-label="Demonstração de um retrato com fones de ouvido animado pelo Headbop."></video>
+          <div class="demo-scene-label"><span class="demo-status-dot" aria-hidden="true"></span><span data-i18n="home.demoResult">Feito no Headbop</span></div>
         </div>
-        <div class="demo-player"><button id="demo-toggle" type="button" aria-pressed="false" aria-label="Pausar demonstração"><span id="demo-toggle-icon" aria-hidden="true">Ⅱ</span></button><div class="demo-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="demo-time" aria-hidden="true">00:08 / 00:30</span></div>
-        <p class="demo-caption" data-i18n="home.demoCaption">Você escolhe o que ganha vida.</p>
-      </div>
+        <div class="demo-player">
+          <button id="demo-toggle" type="button" aria-pressed="true" aria-controls="demo-video" aria-label="Reproduzir demonstração"><svg id="demo-play-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="m7 4 9 6-9 6Z" fill="currentColor"/></svg><svg id="demo-pause-icon" viewBox="0 0 20 20" aria-hidden="true" hidden><path d="M6 4v12M14 4v12" stroke="currentColor" stroke-width="3"/></svg></button>
+          <div class="demo-progress" aria-hidden="true"><span id="demo-progress-fill"></span></div>
+          <span id="demo-time" class="demo-time" aria-hidden="true">00:00</span>
+          <span class="demo-silent" data-i18n="home.demoSilent">Sem áudio</span>
+        </div>
+        <figcaption class="demo-caption"><span id="demo-caption-text" data-i18n="home.demoCaption">Uma foto real. Um novo ritmo.</span><a href="https://www.pexels.com/photo/man-with-wristwatch-and-in-headphones-19338623/" target="_blank" rel="noopener noreferrer">Ronê Ferreira / Pexels ↗</a></figcaption>
+      </figure>
     </section>
     <div class="home-feature-strip"><span><i aria-hidden="true">✳</i><span data-i18n="home.strip1">Pincel inteligente</span></span><span><i aria-hidden="true">♫</i><span data-i18n="home.strip2">No ritmo da música</span></span><span><svg class="ui-arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="home.strip3">Seu vídeo em MP4</span></span><span><i aria-hidden="true">⌘</i><span data-i18n="home.strip4">100% código aberto</span></span></div>
     <section id="how-it-works" class="home-how" aria-labelledby="how-title"><p class="home-eyebrow" data-i18n="home.howKicker">DO ZERO AO PLAY</p><h2 id="how-title" data-i18n="home.howTitle">Três passos. Muitas possibilidades.</h2><div class="how-grid">

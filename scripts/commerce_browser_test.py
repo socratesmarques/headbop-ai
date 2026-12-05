@@ -75,6 +75,33 @@ def main():
                     errors = []
                     page.on("pageerror", lambda error: errors.append(str(error)))
                     page.goto(base)
+                    # The real landing sample remains opt-in for reduced-motion visitors.
+                    expect(page.locator("#demo-video")).to_be_visible()
+                    assert page.locator("#demo-video").get_attribute("src") is None
+                    page.locator("#demo-toggle").click()
+                    page.wait_for_function("() => !document.querySelector('#demo-video').paused && document.querySelector('#demo-video').currentTime > .1")
+                    page.locator("#demo-toggle").focus()
+                    page.keyboard.press("Enter")
+                    expect(page.locator("#demo-toggle")).to_have_attribute("aria-pressed", "true")
+                    assert page.locator("#demo-video").evaluate("video => video.paused")
+                    page.keyboard.press("Enter")
+                    page.wait_for_function("() => !document.querySelector('#demo-video').paused")
+                    page.locator(".home-footer").scroll_into_view_if_needed()
+                    page.wait_for_function("() => document.querySelector('#demo-video').paused")
+                    page.emulate_media(reduced_motion="no-preference")
+                    page.locator("#hero-demo").scroll_into_view_if_needed()
+                    page.wait_for_function("() => !document.querySelector('#demo-video').paused")
+                    page.emulate_media(reduced_motion="reduce")
+                    page.wait_for_function("() => document.querySelector('#demo-video').paused")
+                    # A failed media request must preserve the poster and a clear message.
+                    fallback = context.new_page()
+                    fallback.route("**/demo-motion.mp4", lambda route: route.abort())
+                    fallback.goto(base)
+                    fallback.locator("#demo-toggle").click()
+                    expect(fallback.locator("#demo-caption-text")).to_contain_text("Vídeo indisponível")
+                    expect(fallback.locator("#demo-toggle")).to_be_disabled()
+                    assert fallback.locator("#demo-video").get_attribute("poster") == "/static/demo-photo.jpg"
+                    fallback.close()
                     page.locator("#start-creating").click()
                     expect(page.locator("#preview-allowance")).to_contain_text("2 de 2")
                     page.locator("#image-file").set_input_files(image)
