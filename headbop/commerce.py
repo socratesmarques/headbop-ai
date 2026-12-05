@@ -251,8 +251,12 @@ class Commerce:
             order_id = str(UUID(data["id"]))
             product = data["product"]["id"]
             amount = Decimal(str(data["amount"])) * 100
+            base_amount = Decimal(str(data["baseAmount"])) * 100
+            discount = Decimal(str(data.get("discount") or "0"))
             valid = (product == self.config.product and data["currency"] == "BRL"
-                     and amount == 1500 and data["product"]["type"] == "unique"
+                     and amount.is_finite() and base_amount.is_finite() and discount.is_finite()
+                     and amount == 1599 and base_amount == 1500 and discount == 0
+                     and data["product"]["type"] == "unique"
                      and not data.get("subscription") and not data.get("smart_installment"))
             email = normalized_email(data["customer"]["email"])
             reference = data["refId"]
@@ -275,8 +279,8 @@ class Commerce:
             revoked = db.execute("SELECT 1 FROM webhook_events WHERE order_id=? AND event IN ('refund','chargeback') LIMIT 1", (order_id,)).fetchone()
             if revoked or (previous and previous["status"] in TERMINAL):
                 status = previous["status"] if previous and previous["status"] in TERMINAL else "refunded"
-            db.execute("""INSERT INTO orders VALUES(?,?,?,?,1500,'BRL',?,?) ON CONFLICT(id) DO UPDATE SET
-                status=excluded.status,checked_at=excluded.checked_at""", (order_id, reference, email, status, product, now))
+            db.execute("""INSERT INTO orders VALUES(?,?,?,?,?,'BRL',?,?) ON CONFLICT(id) DO UPDATE SET
+                status=excluded.status,checked_at=excluded.checked_at""", (order_id, reference, email, status, int(amount), product, now))
             db.execute("""INSERT INTO licenses VALUES(?,?,?,?) ON CONFLICT(order_id) DO UPDATE SET
                 active=excluded.active,revoked_at=excluded.revoked_at,updated_at=excluded.updated_at""",
                        (order_id, int(status == "paid"), None if status == "paid" else now, now))

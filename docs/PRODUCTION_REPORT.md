@@ -170,3 +170,19 @@ Pillow 12.3.0; o runtime agora usa Pillow 13.0.0.
 - Vendas permanecem desligadas. Para diferenciar credenciais, escopo, IP e conta
   sem expor respostas, o diagnóstico agora identifica a etapa Cakto e códigos
   HTTP/SMTP previamente permitidos. O motivo específico ainda requer nova execução.
+
+## Total do checkout aprovado — 05/12/2026
+
+- Após autorizar os IPs Render na Brevo, Cakto/SMTP autenticaram. O único e-mail de
+  teste foi aceito e o operador confirmou o recebimento. Webhook sem assinatura
+  foi rejeitado com HTTP 401. Webhook legítimo, compra e recuperação ainda pendem.
+- Checkout público mostrou produto R$ 15,00 + taxa R$ 0,99, total R$ 15,99, somente
+  Pix. O operador aprovou anunciar **R$ 15,99**. Base e taxa na Cakto são preservadas.
+- Home, oito idiomas, modal e termos exibem o total; modal/home explicam a composição.
+  O texto do provedor deixa de prometer cartão antes de sua habilitação na Cakto.
+- Backend confere base 1500 e total 1599 centavos, sem desconto, e persiste 1599.
+  Isso corrige a rejeição que a comparação antiga com total 1500 causaria.
+  Nenhum pedido foi fabricado em produção. A confirmação de uma compra real continua
+  obrigatória antes de declarar a operação comercial validada.
+- Testes acrescentados para total persistido/recuperação, totais/base/descontos
+  divergentes, valores não finitos e apresentação do preço em telas pequenas.

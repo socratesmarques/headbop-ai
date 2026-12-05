@@ -118,6 +118,9 @@ def main():
                     assert "/preview?" in page.locator("#preview-video").get_attribute("src")
                     page.locator("#download-video").click()
                     expect(page.locator("#purchase-dialog")).to_be_visible()
+                    expect(page.locator(".purchase-price strong")).to_have_text("15,99")
+                    expect(page.locator(".purchase-breakdown")).to_contain_text("R$ 0,99")
+                    expect(page.locator(".purchase-provider")).to_have_text("Pagamento seguro pela Cakto")
                     page.keyboard.press("Escape")
                     expect(page.locator("#download-video")).to_be_focused()
                     with page.expect_response(

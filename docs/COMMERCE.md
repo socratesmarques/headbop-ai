@@ -68,7 +68,9 @@ Documentação oficial consultada em 05/12/2026:
 - [Consulta de pedido](https://docs.cakto.com.br/api-reference/orders/retrieve)
 - [Checkout hospedado](https://docs.cakto.com.br/comece-aqui/criar-checkout).
 
-1. Cadastre produto de pagamento único (`unique`), R$ 15, BRL. Não ative assinatura,
+1. Cadastre produto de pagamento único (`unique`), base R$ 15,00, BRL, com taxa de
+   serviço Cakto de R$ 0,99 ao comprador: **total anunciado e cobrado R$ 15,99**.
+   Não altere a base para R$ 15,99 mantendo essa taxa, pois somaria R$ 16,98. Não ative assinatura,
    parcelamento inteligente ou cupons que alterem o total. Configure o checkout oficial.
 2. Configure `CAKTO_PRODUCT_ID` e `CAKTO_CHECKOUT_URL=https://pay.cakto.com.br/...`.
 3. Crie credenciais com escopo `read orders`; defina `CAKTO_CLIENT_ID` e
@@ -91,8 +93,11 @@ marcados. Falhas não incluem dados sensíveis nos logs.
 
 Cada evento é deduplicado por hash de semântica (evento, pedido, estado e datas do
 pagamento/revogação), sem incluir timestamp de entrega. Só o pedido consultado na API
-oficial pode conceder licença: ID correspondente, produto correto, BRL, total exato
-1500 centavos, produto único, sem assinatura/plano e estado `paid`. O evento de teste
+oficial pode conceder licença: ID correspondente, produto correto, BRL, `baseAmount`
+de 1500 centavos, `amount` total de 1599 centavos, sem desconto, produto único,
+sem assinatura/plano e estado `paid`. A documentação oficial define `baseAmount`
+antes de taxas/descontos e `amount` após taxas/descontos; não se usa o líquido do
+produtor nem se subtrai `fees`. O banco grava o total verificado de 1599 centavos. O evento de teste
 fixo do painel não representa uma compra da conta e não basta para conceder acesso.
 
 Refund/chargeback autenticado suspende imediatamente a licença e depois é conciliado.
