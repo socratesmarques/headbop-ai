@@ -204,3 +204,9 @@ evitar espera indefinida. O prazo de reserva/cliente inclui a espera limitada.
 Cancelamentos e falhas não consomem previews. Full HD (1080) e 60 FPS exigem
 licença atual ao editar, importar XML e iniciar/executar o render; 24/30 FPS e
 640/720 permanecem selecionáveis. Previews gratuitos continuam em 640 px/24 FPS.
+
+Validação desta alteração: testes locais direcionados (109 aprovados, 33 de
+Postgres ignorados sem banco descartável), navegador comercial com dois previews
+reais e bloqueio dos controles pagos, oito idiomas em desktop/390/320 px e Ruff.
+A primeira suíte completa teve 552 aprovações e uma falha de catálogo dos novos
+rótulos; o catálogo foi corrigido e sua suíte passou. CI completo acompanha o PR.

@@ -7,7 +7,7 @@ adequada para promessa de disponibilidade comercial. Não há keep-alive artific
 
 ## Infraestrutura
 
-- Uma instância Linux, um worker Uvicorn, uma renderização ativa e outra na fila.
+- Uma instância Linux, um worker Uvicorn, uma renderização ativa e até três aguardando na fila.
 - Ponto de partida recomendado: **2 vCPU, 4 GiB RAM e pelo menos 4 GiB de disco útil**
   para os limites padrão (2 GiB de mídia mais reservas/sistema). Não é um benchmark
   de capacidade: faça teste de carga com seus áudios, recortes e resoluções.
