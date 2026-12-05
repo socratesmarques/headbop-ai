@@ -102,15 +102,20 @@ def main():
                     "cp /certs/server.key /tmp/server.key && chown postgres:postgres /tmp/server.key && chmod 600 /tmp/server.key && exec docker-entrypoint.sh postgres -c ssl=on -c ssl_cert_file=/certs/server.crt -c ssl_key_file=/tmp/server.key",
                 ]
             )
-            for _ in range(60):
+            # The image starts a temporary socket-only server during initdb.
+            # Wait for TCP so migration cannot race that server shutting down.
+            for _ in range(120):
                 result = subprocess.run(
-                    [*docker, "exec", db_name, "pg_isready", "-U", "postgres"],
+                    [*docker, "exec", db_name, "pg_isready", "-h", "127.0.0.1", "-U", "postgres"],
                     capture_output=True,
                     env=env,
                 )
                 if result.returncode == 0:
                     break
                 time.sleep(0.5)
+            if result.returncode != 0:
+                raise RuntimeError("PostgreSQL did not finish initialization")
+            print("Database ready over TCP", flush=True)
             migration = (ROOT / "supabase/migrations/202612050001_commerce.sql").read_text()
             run(
                 [*docker, "exec", "-i", db_name, "psql", "-U", "postgres", "-v", "ON_ERROR_STOP=1"],
@@ -196,7 +201,8 @@ print(json.dumps(service.access(USER)))
                     pass
                 time.sleep(0.5)
             if state is None or state.status_code != 200:
-                logs = run([*docker, "logs", app_name])
+                diagnostic = subprocess.run([*docker, "logs", app_name], text=True, capture_output=True, env=env)
+                logs = diagnostic.stdout + diagnostic.stderr
                 raise AssertionError("App did not recover after restart: " + logs[-2000:].replace(password, "[redacted]"))
             assert state.json()["remaining"] == 1
             assert httpx.post(base + "/api/checkout", headers=headers, json={}).status_code == 503
