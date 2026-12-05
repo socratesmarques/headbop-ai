@@ -226,3 +226,10 @@ de grants/RLS e coleta ocorrerá após aplicar a migration e publicar.
 Não inclui monitoramento externo de uptime nem alertas automáticos. O painel
 consulta o próprio serviço e não detecta o período em que ele fica suspenso.
 Visitas anteriores à ativação não podem ser reconstruídas com precisão.
+
+Validação adicional: suíte local completa com 559 aprovações e 35 testes
+ignorados (Postgres não configurado localmente). No CI, a migration e a
+persistência Postgres passaram; o teste de inventário esperava dez tabelas e
+foi atualizado para incluir as quatro novas, mantendo a exigência de RLS
+forçado em todas. Migration aplicada no Supabase; grants públicos ausentes
+e advisors sem alertas após aplicação.
