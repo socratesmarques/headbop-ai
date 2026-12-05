@@ -233,3 +233,9 @@ persistência Postgres passaram; o teste de inventário esperava dez tabelas e
 foi atualizado para incluir as quatro novas, mantendo a exigência de RLS
 forçado em todas. Migration aplicada no Supabase; grants públicos ausentes
 e advisors sem alertas após aplicação.
+
+Correção do acesso administrativo: uma recusa pelo intervalo de um minuto
+consumia a franquia horária antes de ser negada. Verificação/reserva das duas
+janelas agora é atômica; o frontend mostra Retry-After e preserva o desafio
+em reload sem guardar o código. Testes usam SMTP capturado localmente; nenhum
+novo e-mail real de diagnóstico foi enviado para esta correção.
