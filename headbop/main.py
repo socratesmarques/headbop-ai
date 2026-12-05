@@ -32,6 +32,7 @@ from .jobs import run_render_job
 from .database import auth_store, SupabaseAuthStore
 from .commerce import Commerce, CommerceConfig
 from .presets import recommended_settings
+from .preflight import run_startup_checks
 from .pages import install_pages
 from .security import (Admission, COOKIE, SAFE_METHODS, SecurityConfig, check_csrf, fail,
                        )
@@ -179,6 +180,7 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
             payments = threading.Thread(target=payment_loop, daemon=True)
             payments.start()
             try:
+                await run_in_threadpool(run_startup_checks, auth)
                 yield
             finally:
                 stop.set()
