@@ -14,7 +14,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 import soundfile as sf
-from fastapi import FastAPI, HTTPException, Request, UploadFile
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from starlette.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse, Response
@@ -27,10 +27,14 @@ from .audio import analyze_audio
 from .formats import export_project, import_project
 from .imaging import segment_image
 from .painting import PaintSelection, paint_selection
-from .auth import AuthBusyError, AuthStore, InvalidCredentialsError, normalize_username
+from .auth import AuthBusyError, InvalidCredentialsError, normalize_username
 from .jobs import run_render_job
+from .database import auth_store, SupabaseAuthStore
+from .commerce import Commerce, CommerceConfig
+from .presets import recommended_settings
+from .pages import install_pages
 from .security import (Admission, COOKIE, SAFE_METHODS, SecurityConfig, check_csrf, fail,
-                       network_scope)
+                       )
 from .rigging import build_rig
 from .settings import Settings, effective_settings
 from .store import MIB, QuotaError, Store
@@ -130,39 +134,63 @@ def public(project: dict) -> dict:
 
 def create_app(data_dir: Path | None = None) -> FastAPI:
     store = Store(data_dir or Path(os.getenv("HEADBOP_DATA_DIR", "/tmp/headbop-ai")))
-    auth = AuthStore(store.root / "security.sqlite3")
     config = SecurityConfig.from_env()
+    auth = auth_store(store.root / "security.sqlite3")
+    commerce = Commerce(auth, CommerceConfig.from_env(config.environment))
     admission = Admission()
     pool = None
     stop = threading.Event()
     progress_lock = threading.Lock()
     # Progress is transient and scoped to the current single-worker server.
     render_progress: dict[str, int] = {}
+    cancellations: dict[str, threading.Event] = {}
 
     def cleanup_loop():
         while not stop.wait(300):
-            store.cleanup()
-            auth.cleanup(store.owner_ids())
+            try:
+                store.cleanup()
+                commerce.cleanup() if commerce.config.enabled else auth.cleanup(store.owner_ids())
+            except Exception:
+                LOGGER.warning("Scheduled cleanup deferred")
+
+    def payment_loop():
+        while not stop.is_set():
+            try:
+                commerce.process_pending()
+            except Exception:
+                LOGGER.warning("Payment inbox temporarily unavailable")
+            stop.wait(15)
 
     @asynccontextmanager
     async def lifespan(_app):
         nonlocal pool, stop
         config.validate()
+        commerce.config.validate(config.environment == "production", auth)
+        if isinstance(auth, SupabaseAuthStore):
+            auth.open()
         with store.instance():
             store.recover()
             pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="headbop-render")
             stop = threading.Event()
             store.cleanup()
-            auth.cleanup(store.owner_ids())
+            commerce.cleanup() if commerce.config.enabled else auth.cleanup(store.owner_ids())
             cleaner = threading.Thread(target=cleanup_loop, daemon=True)
             cleaner.start()
+            payments = threading.Thread(target=payment_loop, daemon=True)
+            payments.start()
             try:
                 yield
             finally:
                 stop.set()
+                for cancellation in cancellations.values():
+                    cancellation.set()
                 pool.shutdown(wait=True)
                 cleaner.join(timeout=1)
                 pool = None
+                payments.join(timeout=15)
+                commerce.cakto.client.close()
+                if isinstance(auth, SupabaseAuthStore):
+                    auth.pool.close()
 
     app = FastAPI(title="Headbop AI", version="2.0.0", lifespan=lifespan,
                   docs_url=None, redoc_url=None)
@@ -170,8 +198,11 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
     app.state.auth = auth
     app.state.config = config
     app.state.admission = admission
+    app.state.commerce = commerce
 
     def body_limit(path):
+        if path == "/api/webhooks/cakto":
+            return 256 * 1024
         if path == "/api/import":
             return MAX_XML
         if path == "/api/projects":
@@ -214,12 +245,19 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
         if not (path.startswith("/api/") or path == "/openapi.json") or path == "/api/health":
             return
         config.request_origin(request)
-        peer = network_scope(request.client.host if request.client else "unknown")
+        peer = config.client_peer(request)
         request.state.peer = peer
         # Only the ASGI server's explicitly trusted proxy can supply client IPs.
         # Raw X-Forwarded-For never participates in identity/rate calculations.
         consume("api-global", 3000, 60)
         consume("api-ip:" + peer, 600, 60)
+        if path == "/api/webhooks/cakto":
+            consume("webhook-global", 300, 60)
+            # Provider calls have no browser Origin/CSRF. HMAC is checked on raw bytes.
+            length = request.headers.get("content-length", "")
+            if not length.isdigit() or int(length) > body_limit(path):
+                fail(413, "upload_too_large")
+            return
         if request.method not in SAFE_METHODS:
             config.check_origin(request)
         if path == "/api/auth/login" and request.method == "POST":
@@ -257,7 +295,7 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
             except ValueError:
                 fail(413, "upload_too_large")
         creating = request.method == "POST" and path in {"/api/projects", "/api/import"}
-        editing = request.method in {"POST", "PUT"} and path.endswith(("/segment", "/rig", "/settings", "/paint"))
+        editing = request.method in {"POST", "PUT"} and path.endswith(("/segment", "/rig", "/settings", "/paint", "/preset"))
         if creating or editing:
             user_id = request.state.user["id"]
             consume("analysis-user:" + user_id, 60, 3600)
@@ -287,6 +325,9 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
             response = await call_next(request)
         except HTTPException as exc:
             response = error_response(exc)
+        except Exception:
+            LOGGER.error("Request failed; dependency or internal service unavailable")
+            response = JSONResponse({"code": "service_unavailable"}, status_code=503)
         finally:
             if token := getattr(request.state, "reservation", None):
                 await run_in_threadpool(store.release, token)
@@ -365,6 +406,58 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
                                httponly=True, samesite="strict")
         return response
 
+    @app.get("/api/access")
+    def access(request: Request):
+        return commerce.access(request.state.user["id"])
+
+    @app.post("/api/checkout")
+    def checkout():
+        if not commerce.config.enabled or not commerce.config.payments:
+            fail(503, "payments_unavailable")
+        return {"url": commerce.config.checkout}
+
+    @app.post("/api/webhooks/cakto", status_code=202)
+    async def cakto_webhook(request: Request):
+        raw = await request.body()
+        await run_in_threadpool(commerce.receive, raw, request.headers.get("x-cakto-timestamp", ""),
+                                request.headers.get("x-cakto-signature", ""))
+        return {"received": True}
+
+    class Recovery(BaseModel):
+        model_config = ConfigDict(extra="forbid")
+        email: str = Field(min_length=3, max_length=254)
+        order: str = Field(pattern=r"^[A-Za-z0-9_-]{1,80}$")
+
+    class VerifyRecovery(BaseModel):
+        model_config = ConfigDict(extra="forbid")
+        challenge: str = Field(pattern=r"^[A-Za-z0-9_-]{43}$")
+        code: str = Field(pattern=r"^[0-9]{8}$")
+
+    @app.post("/api/access/recover", status_code=202)
+    def recover_access(body: Recovery, request: Request, background: BackgroundTasks):
+        if not commerce.config.enabled or not commerce.config.payments:
+            fail(503, "payments_unavailable")
+        consume("recover-ip:" + request.state.peer, 6, 3600)
+        consume("recover-email:" + body.email.strip().casefold(), 3, 600)
+        consume("recover-global", 100, 3600)
+        challenge, delivery = commerce.challenge(request.state.user["id"], body.email, body.order)
+        if delivery:
+            background.add_task(commerce.send_code, *delivery)
+        return {"challenge": challenge, "message": "Se os dados corresponderem a uma compra ativa, enviaremos um código ao e-mail informado."}
+
+    @app.post("/api/access/verify")
+    def verify_access(body: VerifyRecovery, request: Request):
+        consume("verify-ip:" + request.state.peer, 20, 600)
+        consume("verify-user:" + request.state.user["id"], 10, 600)
+        commerce.verify(request.state.user["id"], body.challenge, body.code)
+        # Rotate bearer and CSRF after verification; keep project ownership intact.
+        session = auth.create_session(request.state.user["id"])
+        auth.revoke_session(request.cookies.get(COOKIE))
+        response = JSONResponse({key: session[key] for key in ("user", "csrf", "expires_at")})
+        response.set_cookie(COOKIE, session["token"], max_age=int(auth.session_ttl_seconds),
+                            httponly=True, secure=config.secure_cookie, samesite="strict", path="/")
+        return response
+
     @app.get("/api/projects")
     def list_projects(request: Request):
         return {"projects": store.list_owned(request.state.user["id"])}
@@ -377,14 +470,16 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
         with progress_lock:
             render_progress.pop(project["id"], None)
         project["render"] = {"status": "idle", "video_url": None, "error": None}
-        (store.path(project["id"]) / "video.mp4").unlink(missing_ok=True)
+        for name in ("video.mp4", "preview.mp4"):
+            (store.path(project["id"]) / name).unlink(missing_ok=True)
 
     def check_ready_output(project):
         """A persisted ready flag cannot outlive a missing/truncated output file."""
         if project["render"]["status"] != "ready":
             return
-        output = store.path(project["id"]) / "video.mp4"
-        if not output.is_file() or output.is_symlink() or output.stat().st_size == 0:
+        output = store.path(project["id"]) / ("preview.mp4" if project["render"].get("preview_only") else "video.mp4")
+        if (not output.is_file() or output.is_symlink() or output.stat().st_size == 0
+                or (commerce.config.enabled and not project["render"].get("job_id"))):
             project["render"] = {"status": "error", "video_url": None,
                                  "error": "render_failed", "code": "render_failed"}
             store.write(project)
@@ -427,7 +522,7 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
                                     "warning": "Não foi possível recortar automaticamente. Selecione uma região manualmente."}
             default_mode = "subject" if (segmentation["available"] and
                                            segmentation.get("confidence", 0) >= 0.55) else "whole"
-            selected = Settings.model_validate(settings or {"bpm": analysis["bpm"], "mode": default_mode}).model_dump()
+            selected = Settings.model_validate(settings or recommended_settings(analysis, default_mode)).model_dump()
             if selected["mode"] == "subject" and not segmentation["available"]:
                 raise ValueError("Selecione manualmente o personagem antes de usar este modo.")
             project = {
@@ -493,6 +588,18 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
             store.write(project)
             return public(project)
 
+    @app.post("/api/projects/{project_id}/preset")
+    def apply_preset(project_id: str, motion: str = "auto"):
+        if motion not in {"auto", "smooth", "hard", "velocity"}:
+            fail(422, "invalid_request")
+        with store.lock:
+            project = store.read(project_id)
+            current = effective_settings(project["settings"])
+            recommended = recommended_settings(project["analysis"], current["mode"], motion)
+            for key in ("fps", "resolution", "aspect"):
+                recommended[key] = current[key]
+            return update_settings(project_id, Settings(**recommended))
+
     @app.post("/api/projects/{project_id}/segment")
     def segment(project_id: str, selection: Selection):
         with store.lock:
@@ -528,7 +635,7 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
                 project["keyframes"] = frames_for(project)
                 project["render"] = {"status": "idle", "video_url": None, "error": None}
                 assets = ["foreground.png", *project["rig"]["layers"].values()]
-                names = [*assets, "project.json", "video.mp4"]
+                names = [*assets, "project.json", "video.mp4", "preview.mp4"]
                 backups = staged / "backups"
                 backups.mkdir()
                 for name in names:
@@ -573,7 +680,9 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
             render_progress[project_id] = min(95, 5 + round(90 * completed / max(1, total)))
 
     def render_response(project):
-        result = dict(project["render"])
+        result = {key: value for key, value in project["render"].items() if key != "job_id"}
+        if result["status"] == "ready":
+            commerce.require_completed(project["render"].get("job_id"))
         with progress_lock:
             result["progress"] = 100 if result["status"] == "ready" else render_progress.get(project["id"], 0)
         # One running job and one waiting job can consume two complete budgets.
@@ -581,8 +690,9 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
         result["timeout_seconds"] = 2 * config.render_timeout + 30
         return result
 
-    def render_job(project_id, reservation):
+    def render_job(project_id, reservation, commercial_job=None, preview_only=False):
         project = None
+        completed = False
         try:
             with store.lock:
                 project = store.read(project_id)
@@ -590,33 +700,54 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
                 store.write(project)
             path = store.path(project_id)
             run_render_job(path, timeout_seconds=config.render_timeout,
-                           max_output_bytes=config.video_bytes, cancel_event=stop,
+                           max_output_bytes=config.video_bytes, cancel_event=cancellations[project_id],
                            progress_callback=lambda done, total: publish_progress(project_id, done, total))
-            project["render"] = {"status": "ready", "video_url": f"/api/projects/{project_id}/video", "error": None}
+            if cancellations[project_id].is_set():
+                raise RuntimeError("Render canceled")
+            if preview_only:
+                (path / "video.mp4").replace(path / "preview.mp4")
+            route = "preview" if preview_only else "video"
+            project["render"] = {"status": "ready", "video_url": f"/api/projects/{project_id}/{route}",
+                                 "error": None, "preview_only": preview_only, "job_id": commercial_job}
+            with store.lock:
+                # Publish locally before charging. Readers hold the same lock and also
+                # require the durable completion record; a failed DB commit exposes no media.
+                store.write(project)
+                commerce.finish(commercial_job, True)
+                completed = True
         except Exception as exc:
-            LOGGER.exception("Video rendering failed for project %s", project_id)
+            LOGGER.warning("Video rendering failed for project %s (%s)", project_id, type(exc).__name__)
             if project is not None:
+                for name in ("video.mp4", "preview.mp4"):
+                    (store.path(project_id) / name).unlink(missing_ok=True)
                 code = "render_timeout" if isinstance(exc, TimeoutError) else "render_failed"
                 project["render"] = {"status": "error", "video_url": None, "error": code, "code": code}
+                with store.lock:
+                    store.write(project)
         finally:
-            with store.lock:
+            if not completed:
                 try:
-                    if project is not None:
-                        store.write(project)
-                finally:
-                    with progress_lock:
-                        render_progress.pop(project_id, None)
-                    store.active.discard(project_id)
-                    store.release(reservation)
+                    commerce.finish(commercial_job, False)
+                except Exception:
+                    LOGGER.warning("Preview reservation will expire without charge")
+            with store.lock:
+                with progress_lock:
+                    render_progress.pop(project_id, None)
+                store.active.discard(project_id)
+                cancellations.pop(project_id, None)
+                store.release(reservation)
 
     @app.post("/api/projects/{project_id}/render", status_code=202)
-    def begin_render(project_id: str, request: Request):
+    def begin_render(project_id: str, request: Request, full: bool = False):
         with store.lock:
             if pool is None or stop.is_set():
                 fail(503, "capacity_busy", seconds=2)
             project = store.read(project_id)
             check_ready_output(project)
-            if project_id in store.active or project["render"]["status"] == "ready":
+            if full:
+                commerce.require_premium(request.state.user["id"])
+            if project_id in store.active or (project["render"]["status"] == "ready" and
+                    not (full and project["render"].get("preview_only"))):
                 return render_response(project)
             owner_id = request.state.user["id"]
             quota_owners = auth.guest_owners(owner_id)
@@ -627,18 +758,42 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
                 consume("render-guest:" + guest_scope, 30, 3600)
                 consume("render-ip:" + request.state.peer, 30, 3600)
             reservation = store.reserve(owner_id, config.video_bytes, quota_owners=quota_owners)
+            commercial_job = None
             try:
-                project["render"] = {"status": "queued", "video_url": None, "error": None}
+                commercial_job, preview_only = commerce.reserve(owner_id, project_id, request.state.peer,
+                                                                2 * config.render_timeout + 120)
+                project["render"] = {"status": "queued", "video_url": None, "error": None,
+                                     "preview_only": preview_only, "job_id": commercial_job}
                 with progress_lock:
                     render_progress[project_id] = 0
                 store.write(project)
                 store.active.add(project_id)
-                pool.submit(render_job, project_id, reservation)
+                cancellations[project_id] = threading.Event()
+                pool.submit(render_job, project_id, reservation, commercial_job, preview_only)
             except Exception:
                 store.active.discard(project_id)
+                cancellations.pop(project_id, None)
                 store.release(reservation)
+                if commercial_job:
+                    commerce.finish(commercial_job, False)
                 raise
             return render_response(project)
+
+    @app.post("/api/projects/{project_id}/render/cancel", status_code=202)
+    def cancel_render(project_id: str):
+        with store.lock:
+            if project_id in cancellations:
+                cancellations[project_id].set()
+        return {"canceling": True}
+
+    @app.get("/api/projects/{project_id}/preview")
+    def preview(project_id: str):
+        with store.lock:
+            project = store.read(project_id)
+            if project["render"]["status"] != "ready" or not project["render"].get("preview_only"):
+                fail(409, "render_failed")
+            commerce.require_completed(project["render"].get("job_id"))
+            return FileResponse(store.path(project_id) / "preview.mp4", media_type="video/mp4")
 
     @app.get("/api/projects/{project_id}/render")
     def render_status(project_id: str):
@@ -652,11 +807,13 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
             return render_response(project)
 
     @app.get("/api/projects/{project_id}/video")
-    def video(project_id: str, download: bool = False):
+    def video(project_id: str, request: Request, download: bool = False):
+        commerce.require_premium(request.state.user["id"])
         project = store.read(project_id)
         path = store.path(project_id) / "video.mp4"
         if project["render"]["status"] != "ready" or not path.is_file():
             raise HTTPException(409, "Renderize o vídeo primeiro.")
+        commerce.require_completed(project["render"].get("job_id"))
         return FileResponse(path, media_type="video/mp4", filename="headbop.mp4" if download else None)
 
     @app.get("/api/projects/{project_id}/image")
@@ -671,7 +828,8 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
         return FileResponse(path, media_type="image/png")
 
     @app.get("/api/projects/{project_id}/export")
-    def export(project_id: str):
+    def export(project_id: str, request: Request):
+        commerce.require_premium(request.state.user["id"])
         with store.lock:
             project = store.read(project_id)
             path = store.path(project_id)
@@ -698,6 +856,7 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
                      parsed.get("foreground"), parsed.get("segmentation_info"),
                      owner_id=request.state.user["id"], reservation=request.state.reservation)
 
+    install_pages(app, config, store)
     app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")
     app.mount("/", StaticFiles(directory=Path(__file__).parent / "static", html=True), name="web")
     return app

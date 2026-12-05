@@ -9,7 +9,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-from .renderer import render_video
+from .renderer import render_video, _frame_transform
 from .settings import effective_settings
 
 
@@ -52,13 +52,20 @@ def main() -> int:
         def progress(done, total):
             print(json.dumps({"done": done, "total": total}, separators=(",", ":")), flush=True)
 
+        preview = project.get("render", {}).get("preview_only", False)
+        duration = min(project["duration"], 6.0) if preview else project["duration"]
+        keyframes = project["keyframes"]
+        if preview:
+            endpoint = {**_frame_transform(keyframes, duration), "time": duration}
+            keyframes = [frame for frame in keyframes if frame["time"] < duration] + [endpoint]
+            settings = {**settings, "resolution": 640, "fps": 24}
         output = project_dir / "video.mp4"
         render_video(project_dir / "image.png",
                      project_dir / "foreground.png" if project["segmentation"]["available"] else None,
-                     project_dir / "audio.wav", output, project["keyframes"], project["duration"],
+                     project_dir / "audio.wav", output, keyframes, duration,
                      settings["mode"], settings=settings, rig=project.get("rig"),
                      progress_callback=progress, timeout_seconds=timeout,
-                     isolate_process_group=False)
+                     isolate_process_group=False, watermark=preview)
         _validate_video(output, max_output_bytes, timeout)
         return 0
     except Exception:

@@ -42,9 +42,10 @@ def _mix_transform(left: dict, right: dict, fraction: float) -> dict:
             for field in _TRANSFORM_FIELDS}
 
 
-def _frame_transform(keyframes: list[dict], timestamp: float) -> dict:
+def _frame_transform(keyframes: list[dict], timestamp: float, times=None) -> dict:
     # Sparse imported timelines interpolate every transform, including children.
-    times = np.asarray([frame["time"] for frame in keyframes])
+    if times is None:
+        times = np.asarray([frame["time"] for frame in keyframes])
     index = int(np.searchsorted(times, timestamp, side="right"))
     if index == 0:
         return keyframes[0]
@@ -272,6 +273,7 @@ def render_video(
     *, settings: dict | None = None, rig: dict | None = None,
     progress_callback=None, timeout_seconds: float | None = None,
     isolate_process_group: bool = True,
+    watermark: bool = False,
 ) -> None:
     """Render H.264/AAC on CPU; old positional calls retain 640px/24fps behavior.
 
@@ -327,12 +329,21 @@ def render_video(
         timer.start()
         assert process.stdin is not None
         try:
+            times = np.asarray([frame["time"] for frame in keyframes])
             total_frames = math.ceil(duration * fps)
             interval = max(1, total_frames // 100)
             for number in range(total_frames):
                 remaining()
-                frame = _frame_transform(keyframes, number / fps)
-                data = memoryview(_render_frame(scene, frame).tobytes())
+                frame = _frame_transform(keyframes, number / fps, times)
+                pixels = _render_frame(scene, frame)
+                if watermark:
+                    label = "HEADBOP / PREVIEW"
+                    scale = max(0.18, min(width, height) / 800)
+                    cv2.putText(pixels, label, (max(2, width // 30), max(10, height - height // 20)),
+                                cv2.FONT_HERSHEY_SIMPLEX, scale, (0, 0, 0), 3, cv2.LINE_AA)
+                    cv2.putText(pixels, label, (max(2, width // 30), max(10, height - height // 20)),
+                                cv2.FONT_HERSHEY_SIMPLEX, scale, (208, 255, 109), 1, cv2.LINE_AA)
+                data = memoryview(pixels.tobytes())
                 while data:
                     remaining()
                     written = process.stdin.write(data)
