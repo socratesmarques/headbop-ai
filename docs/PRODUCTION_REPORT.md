@@ -239,3 +239,19 @@ consumia a franquia horária antes de ser negada. Verificação/reserva das duas
 janelas agora é atômica; o frontend mostra Retry-After e preserva o desafio
 em reload sem guardar o código. Testes usam SMTP capturado localmente; nenhum
 novo e-mail real de diagnóstico foi enviado para esta correção.
+
+## Recorte de áudio e aviso de fila
+
+Uploads continuam limitados a 20 MiB por arquivo. Para áudio longo, o navegador
+lê metadados e oferece início/duração e escuta local, sem decodificar todo o
+áudio via Web Audio. Se o navegador não reconhecer o formato, o usuário pode
+definir o intervalo manualmente. O servidor exige início finito entre 0 e
+86400 s e duração de 0,5–30 s, faz seek com FFmpeg e valida o resultado.
+Intervalos fora do arquivo são recusados; XML continua contendo somente o
+áudio do projeto, preservando o limite e a timeline. Timeout, whitelist de
+formatos/protocolos, cotas e limpeza do upload original permanecem ativos.
+
+Fila global cheia retorna `queue_full`, distinta de tarefa já pendente no
+mesmo escopo (`render_pending`). A oferta premium só aparece para acesso
+gratuito informado pelo backend; não altera a admissão e não promete vaga
+imediata quando as quatro vagas estão ocupadas.

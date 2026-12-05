@@ -19,7 +19,7 @@ function messageError(key, params = {}) {
 }
 function notice(message, error = false) {
   const node = $("notice");
-  if (!message) { i18n.unbind(node); node.textContent = ""; }
+  if (!message) { $("queue-offer").hidden = true; i18n.unbind(node); node.textContent = ""; }
   else if (typeof message === "object") i18n.bindText(node, message.key, message.params);
   else text("notice", i18n.has(message) ? message : "error.unknown");
   node.classList.toggle("error", error);
@@ -48,6 +48,7 @@ async function request(url, options = {}) {
         if (response.status === 402) window.headbopCommerce?.open();
         let body = {};
         try { body = await response.json(); } catch (_) { /* A proxy may return HTML. */ }
+        if (body.code === "queue_full") $("queue-offer").hidden = body.params?.premium !== false;
         const message = i18n.errorMessage(body);
         throw messageError(message.key, message.params);
       }
@@ -56,6 +57,8 @@ async function request(url, options = {}) {
     })()]);
   } finally { clearTimeout(timer); }
 }
+
+const audioTrim = new window.HeadbopAudioTrim(() => refreshControls());
 
 function handleError(error) {
   const key = error.messageKey || (error instanceof TypeError ? "error.network" : (i18n.has(error.message) ? error.message : "error.unknown"));
@@ -86,12 +89,13 @@ function refreshControls() {
   const legacy = state.engine === "legacy";
   $("animation-controls").disabled = state.busy || !hasProject;
   $("v2-controls").disabled = legacy;
-  $("analyze-button").disabled = state.busy || !state.files.image || !state.files.audio;
+  $("analyze-button").disabled = state.busy || audioTrim.loading || !state.files.image || !state.files.audio;
   $("render-button").disabled = state.busy || !hasProject || state.selecting || state.selectionRequired || (state.mode === "subject" && !state.project.segmentation.available);
   $("clear-project").disabled = state.busy || !hasProject;
   $("import-button").disabled = state.busy;
   $("image-file").disabled = state.busy;
   $("audio-file").disabled = state.busy;
+  audioTrim.setDisabled(state.busy);
   $("select-region").disabled = state.busy || !state.image;
   $("select-head").hidden = !hasProject || !state.project.segmentation.available || state.selectionRequired || state.mode !== "subject";
   $("select-head").disabled = state.busy || !state.image || legacy || brush.active;
@@ -400,6 +404,7 @@ function chooseFile(kind, file) {
   i18n.unbind($(`${kind}-name`));
   $(`${kind}-name`).textContent = file.name;
   $(`${kind}-drop`).classList.add("selected");
+  if (kind === "audio") audioTrim.load(file);
   notice(""); refreshControls();
 }
 
@@ -414,8 +419,9 @@ for (const kind of ["image", "audio"]) {
 $("upload-form").noValidate = true; // Dropped File objects are stored without mutating native file inputs.
 $("upload-form").addEventListener("submit", async (event) => {
   event.preventDefault();
-  if (state.busy || !state.files.image || !state.files.audio) return;
+  if (state.busy || audioTrim.loading || !state.files.image || !state.files.audio) return;
   const body = new FormData(); body.append("image", state.files.image); body.append("audio", state.files.audio);
+  audioTrim.append(body);
   notice(""); setBusy(true, "Encontrando o ritmo da sua música…");
   let created = false;
   try {

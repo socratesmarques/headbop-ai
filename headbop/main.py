@@ -13,7 +13,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 import soundfile as sf
-from fastapi import BackgroundTasks, FastAPI, HTTPException, Request, UploadFile
+from fastapi import BackgroundTasks, FastAPI, Form, HTTPException, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from starlette.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse, Response
@@ -62,6 +62,12 @@ class HeadSelection(BaseModel):
     head_rect: list[float] = Field(min_length=4, max_length=4)
 
 
+class AudioClip(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+    start: float = Field(ge=0, le=86400)
+    duration: float = Field(ge=0.5, le=30)
+
+
 def read_upload(upload: UploadFile, limit: int) -> bytes:
     data = upload.file.read(limit + 1)
     if len(data) > limit:
@@ -91,7 +97,7 @@ def normalize_image(data: bytes, target: Path) -> tuple[int, int]:
         raise ValueError("Imagem inválida, danificada ou grande demais.") from exc
 
 
-def normalize_audio(data: bytes, target: Path):
+def normalize_audio(data: bytes, target: Path, clip: AudioClip | None = None):
     if not shutil.which("ffmpeg"):
         raise ValueError("FFmpeg não está instalado no servidor.")
     source = target.with_name("upload.audio")
@@ -100,13 +106,16 @@ def normalize_audio(data: bytes, target: Path):
         process = subprocess.run([
             "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
             "-protocol_whitelist", "file,pipe", "-format_whitelist",
-            "wav,mp3,flac,ogg,mov,matroska,aac", "-threads", "1", "-i", str(source),
-            "-vn", "-t", "31", "-ac", "1", "-ar", "22050", "-c:a", "pcm_s16le",
+            "wav,mp3,flac,ogg,mov,matroska,aac", "-threads", "1",
+            *(["-ss", str(clip.start)] if clip else []), "-i", str(source),
+            "-vn", "-t", str(clip.duration) if clip else "31", "-ac", "1", "-ar", "22050", "-c:a", "pcm_s16le",
             str(target),
         ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=45)
         if process.returncode:
             raise ValueError("Áudio inválido ou formato não suportado pelo FFmpeg.")
         info = sf.info(target)
+        if clip and (info.duration < 0.5 or abs(info.duration - clip.duration) > 0.1):
+            fail(422, "audio_clip_invalid")
         if info.duration > 30.001:
             raise ValueError("Use um trecho de áudio de até 30 segundos.")
     except subprocess.TimeoutExpired as exc:
@@ -515,14 +524,14 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
 
     def build(image_data: bytes, audio_data: bytes, settings=None, rect=None,
               head_rect=None, restored_frames=None, restored_duration=None,
-              foreground_data=None, segmentation_info=None, *, owner_id, reservation):
+              foreground_data=None, segmentation_info=None, *, owner_id, reservation, audio_clip=None):
         with store.lock:
             if len(store.building) >= 2:
                 raise HTTPException(429, "Há análises em andamento. Tente novamente em instantes.")
             project_id, path = store.create(owner_id, reservation)
         try:
             width, height = normalize_image(image_data, path / "image.png")
-            normalize_audio(audio_data, path / "audio.wav")
+            normalize_audio(audio_data, path / "audio.wav", audio_clip)
             analysis = analyze_audio(path / "audio.wav")
             if foreground_data is not None:
                 mask_size = normalize_image(foreground_data, path / "foreground.png")
@@ -577,9 +586,19 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
         return {"status": "ok", "ffmpeg": bool(shutil.which("ffmpeg"))}
 
     @app.post("/api/projects", status_code=201)
-    def upload(request: Request, image: UploadFile, audio: UploadFile):
+    def upload(request: Request, image: UploadFile, audio: UploadFile,
+               audio_start: float | None = Form(default=None),
+               audio_duration: float | None = Form(default=None)):
+        clip = None
+        if audio_start is not None or audio_duration is not None:
+            if audio_start is None or audio_duration is None:
+                fail(422, "audio_clip_invalid")
+            try:
+                clip = AudioClip(start=audio_start, duration=audio_duration)
+            except ValueError:
+                fail(422, "audio_clip_invalid")
         return build(read_upload(image, MAX_UPLOAD), read_upload(audio, MAX_UPLOAD),
-                     owner_id=request.state.user["id"], reservation=request.state.reservation)
+                     owner_id=request.state.user["id"], reservation=request.state.reservation, audio_clip=clip)
 
     @app.get("/api/projects/{project_id}")
     def get_project(project_id: str):
@@ -783,8 +802,10 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
                 return render_response(project)
             owner_id = request.state.user["id"]
             quota_owners = auth.guest_owners(owner_id)
-            if len(store.active) >= 4 or any(store.owner(pid) in quota_owners for pid in store.active):
-                fail(429, "capacity_busy", seconds=2)
+            if len(store.active) >= 4:
+                fail(429, "queue_full", seconds=2, premium=commerce.access(owner_id)["premium"])
+            if any(store.owner(pid) in quota_owners for pid in store.active):
+                fail(429, "render_pending", seconds=2)
             consume("render-user:" + owner_id, 30, 3600)
             if guest_scope := auth.guest_scope(owner_id):
                 consume("render-guest:" + guest_scope, 30, 3600)

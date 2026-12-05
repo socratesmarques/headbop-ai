@@ -22,6 +22,7 @@
   <meta property="og:image" content="https://headbop-ai.onrender.com/static/social.png">
   <meta property="og:locale" content="pt_BR">
   <script src="/static/commerce.js" defer></script>
+  <script src="/static/audio-trim.js" defer></script>
   <script src="/static/app.js" defer></script>
 <script src="/static/analytics.js" defer></script>
 </head>
@@ -87,13 +88,25 @@
     <section class="intro" aria-labelledby="page-title"><div><p class="eyebrow" data-i18n="studio.step">01 · ENVIE / 02 · PINTE / 03 · DÊ PLAY</p><h1 id="page-title" data-i18n="studio.title">Seu próximo movimento.</h1><p class="intro-copy" data-i18n="studio.subtitle">Comece com os arquivos. Depois, pinte o que vai dançar.</p></div></section>
 
     <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+    <aside id="queue-offer" class="queue-offer" hidden><p data-i18n="queue.offer">Premium tem prioridade entre os projetos aguardando. A compra não garante vaga imediata quando a fila está cheia.</p><button type="button" class="button button-primary" data-purchase data-i18n="queue.cta">Conhecer o premium →</button></aside>
     <div class="studio-grid">
       <aside class="controls" aria-label="Controles de criação">
         <section class="panel source-panel" aria-labelledby="source-title">
           <div class="section-heading"><h2 id="source-title"><span class="step">01</span> Seus arquivos</h2><span class="micro-label">COMECE AQUI</span></div>
           <form id="upload-form">
             <label class="file-drop" id="image-drop" for="image-file"><span class="upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m4 18 6-6 4 4 3-3 4 5"/></svg></span><span class="file-description"><strong id="image-name">Escolha uma imagem</strong><span>PNG, JPEG ou WebP · até 20 MB</span></span><span class="file-add" aria-hidden="true">+</span><input id="image-file" name="image" type="file" accept="image/png,image/jpeg,image/webp" required></label>
-            <label class="file-drop" id="audio-drop" for="audio-file"><span class="upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M9 17V5l11-2v12M9 8l11-2"/><ellipse cx="5.5" cy="17.5" rx="3.5" ry="2.5"/><ellipse cx="16.5" cy="15.5" rx="3.5" ry="2.5"/></svg></span><span class="file-description"><strong id="audio-name">Escolha sua música</strong><span>Áudio · de 0,5 a 30 s · até 20 MB</span></span><span class="file-add" aria-hidden="true">+</span><input id="audio-file" name="audio" type="file" accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg,.aac" required></label>
+            <label class="file-drop" id="audio-drop" for="audio-file"><span class="upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M9 17V5l11-2v12M9 8l11-2"/><ellipse cx="5.5" cy="17.5" rx="3.5" ry="2.5"/><ellipse cx="16.5" cy="15.5" rx="3.5" ry="2.5"/></svg></span><span class="file-description"><strong id="audio-name">Escolha sua música</strong><span data-i18n="trim.fileHint">Áudio até 20 MB · escolha um trecho de até 30 s</span></span><span class="file-add" aria-hidden="true">+</span><input id="audio-file" name="audio" type="file" accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg,.aac" required></label>
+            <section id="audio-trim" class="audio-trim" aria-labelledby="trim-title" hidden>
+              <h3 id="trim-title" data-i18n="trim.title">Escolha seu trecho</h3>
+              <p id="trim-status" class="small-note" role="status" aria-live="polite"></p>
+              <button id="trim-manual" class="button button-secondary" type="button" data-i18n="trim.manual" hidden>Definir trecho manualmente</button>
+              <fieldset id="trim-controls" hidden>
+                <label for="trim-range" data-i18n="trim.position">Arraste para escolher o início</label><input id="trim-range" type="range" min="0" max="0" step="0.1" value="0">
+                <div class="trim-fields"><label for="trim-start"><span data-i18n="trim.start">Início (segundos)</span><input id="trim-start" type="number" min="0" step="0.1" value="0"></label><label for="trim-duration"><span data-i18n="trim.duration">Duração (até 30 s)</span><input id="trim-duration" type="number" min="0.5" max="30" step="0.1" value="30"></label></div>
+                <p id="trim-summary" class="trim-summary" aria-live="polite"></p>
+                <audio id="trim-player" controls preload="metadata" data-i18n-aria="trim.listen"></audio>
+              </fieldset>
+            </section>
             <button id="analyze-button" class="button button-primary full-width" type="submit" disabled><span aria-hidden="true">✦</span> Analisar e criar <span aria-hidden="true">→</span></button>
           </form>
           <p class="small-note">Os arquivos são processados neste servidor, sem envio a serviços de IA externos. As sessões são temporárias; baixe o vídeo ou projeto para guardar.</p>

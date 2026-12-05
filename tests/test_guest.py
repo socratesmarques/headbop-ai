@@ -285,7 +285,7 @@ def test_guest_render_queue_is_shared_by_network_not_browser_cookie(clients, mon
         assert first.post(f'/api/projects/{first_project}/render').status_code == 202
         assert entered.wait(5)
         denied = second.post(f'/api/projects/{second_project}/render')
-        assert denied.status_code == 429 and denied.json()['code'] == 'capacity_busy'
+        assert denied.status_code == 429 and denied.json()['code'] == 'render_pending'
         assert third.post(f'/api/projects/{third_project}/render').status_code == 202
     finally:
         release.set()
