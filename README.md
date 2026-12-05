@@ -93,3 +93,10 @@ Licença do código: [MIT](LICENSE).
 
 A demonstração da home usa uma foto licenciada e um vídeo gerado pelo motor v2.
 Consulte [créditos e reconstrução da mídia](docs/ASSET_CREDITS.md).
+
+### Conferir Cakto e SMTP antes de vender
+
+O diagnóstico opcional `HEADBOP_COMMERCE_PREFLIGHT=1` verifica as conexões no próprio
+servidor, com vendas ainda desativadas. Um e-mail real exige configuração explícita
+e autorização; a tentativa não se repete após restart. Veja os estados de resultado
+e o procedimento completo em [produção](docs/PRODUCTION.md#diagnóstico-das-credenciais-sem-abrir-vendas).

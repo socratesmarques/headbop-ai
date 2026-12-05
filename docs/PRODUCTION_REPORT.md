@@ -145,3 +145,17 @@ Pillow 12.3.0; o runtime agora usa Pillow 13.0.0.
   não cobrem todas as interrupções possíveis de infraestrutura distribuída.
 - Não foram executados teste de carga em infraestrutura comercial, pentest externo,
   varredura CVE da imagem Debian ou homologação real de Cakto/Supabase/SMTP/Render.
+
+## Diagnóstico operacional — 05/12/2026
+
+- Adicionado diagnóstico opcional no servidor para OAuth/permissão de leitura Cakto
+  e STARTTLS/login SMTP, sem abrir vendas nem expor respostas dos provedores.
+- Envio de e-mail de teste somente com destinatário/UUID configurados após autorização.
+  Reserva persistente evita repetição por restart/concorrência; falhas ambíguas não
+  são reenviadas. Nenhum pedido/licença fictício é criado.
+- 18 testes específicos passaram: TLS obrigatório, ausência de envio por padrão,
+  sanitização dos logs, permissão de leitura sem baixar pedidos, concorrência,
+  reinício, timeout sem repetição e ausência de alteração da configuração de vendas.
+- Credenciais externas, recebimento do e-mail, webhook e compra real ainda dependem
+  da validação operacional após este deploy. Não considerar esses testes unitários
+  prova de funcionamento das contas externas.

@@ -107,3 +107,39 @@ Comandos reproduzíveis e evidências ficam em [PRODUCTION_REPORT.md](PRODUCTION
 A interface comercial nova tem português e inglês; outros idiomas mantêm o editor
 existente e usam inglês nas mensagens comerciais novas. Revise traduções antes de
 campanhas internacionais. Páginas comerciais/jurídicas são em português.
+
+## Diagnóstico das credenciais sem abrir vendas
+
+Defina `HEADBOP_COMMERCE_PREFLIGHT=1` e mantenha `CAKTO_ENABLED=0` para um deploy
+controlado. Na inicialização, o servidor verifica OAuth e permissão de leitura de
+pedidos na Cakto, sem baixar a lista de clientes, e STARTTLS/autenticação SMTP.
+O log `Commerce preflight` contém apenas estados fixos, nunca respostas, segredos,
+e-mails ou pedidos. Não existe endpoint público de diagnóstico. O subprocesso tem
+prazo total de 40 segundos e não impede a inicialização se o provedor falhar.
+`/api/health` e a autorização comercial mantêm seus contratos existentes.
+
+Para **um único e-mail real autorizado**, configure também
+`HEADBOP_PREFLIGHT_EMAIL_TO` e um UUID novo em `HEADBOP_PREFLIGHT_EMAIL_RUN_ID`.
+A tentativa é reservada atomicamente no Supabase antes da conexão externa, em um
+bucket operacional de `rate_limits` com janela de dez anos e chave HMAC, sem guardar
+o destinatário. Restart, concorrência e resultado SMTP ambíguo não repetem o envio
+com esse UUID. Preserve a chave privada, não limpe esse bucket e não reutilize uma
+configuração de diagnóstico expirada. Se a tentativa falhar, outro envio exige nova
+autorização e novo UUID. O modo local usa o mesmo contrato no SQLite de desenvolvimento.
+
+`email=accepted` significa aceitação SMTP, **não** entrega na caixa de entrada.
+Confirme recebimento/spam e depois teste recuperação de uma compra legítima.
+`unknown` significa que não foi possível concluir se o provedor aceitou; não reenvie
+automaticamente. `already_attempted` confirma que o envio não foi repetido.
+Após coletar o resultado, salve `HEADBOP_COMMERCE_PREFLIGHT=0` e esvazie as duas
+variáveis de envio. Não altere a chave de privacidade. Os testes não concedem licença,
+não confirmam assinatura de webhook, preço de checkout ou situação da conta Cakto.
+
+No Render Free, as portas SMTP 25/465/587 são bloqueadas. A Brevo oferece STARTTLS
+na porta 2525, usando o **login SMTP e a chave SMTP** do painel (não a chave API).
+Verifique o remetente na Brevo. Um remetente Gmail pode sofrer reescrita pelo
+provedor e filtragem de spam; isso não equivale a um domínio próprio autenticado.
+A conta transacional também deve estar habilitada. Não são garantias de entrega.
+Referências: [Render Free](https://render.com/docs/free),
+[SMTP Brevo](https://help.brevo.com/hc/en-us/articles/7924908994450-Send-transactional-emails-using-Brevo-SMTP),
+[portas Brevo](https://help.brevo.com/hc/en-us/articles/10905415650322-Which-SMTP-port-should-I-use-Port-587-465-or-2525).
