@@ -12,7 +12,10 @@ o privilégio administrativo e preserva o estúdio. Alterar o e-mail configurado
 invalida códigos e permissões anteriores. Cookies continuam HttpOnly/Secure em
 produção, SameSite=Strict, com proteção de origem e CSRF.
 
-Limites: um envio por minuto, cinco por hora, globais. A falha de SMTP invalida
+Limites: um envio por minuto, cinco por hora, globais. As duas janelas são
+verificadas atomicamente antes da reserva: recusas por intervalo não consomem
+a franquia horária. O botão mostra o tempo recebido em Retry-After; o desafio
+(nunca o código) é preservado no sessionStorage até expirar para permitir reload. A falha de SMTP invalida
 o código, sem repetição automática. O painel não expõe e-mails, pedidos
 individuais, nomes, tokens, códigos ou mídias. Não há endpoint de diagnóstico
 que devolva código nem um administrador definido pelo frontend.

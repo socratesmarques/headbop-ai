@@ -49,7 +49,7 @@
     } catch(e) {
       if(e.status===429){
         const seconds=Number.isFinite(e.retryAfter) ? e.retryAfter : 60;
-        $('message').textContent=`Aguarde ${Math.ceil(seconds/60)} minuto(s) para solicitar outro código. Se já recebeu um código neste navegador, você pode usá-lo abaixo.`;
+        $('message').textContent=`Aguarde ${Math.ceil(seconds/60)} minuto(s) para solicitar outro código.` + (challenge ? ' Se já recebeu o código desta sessão, use o campo abaixo.' : '');
         cooldown(seconds);
       } else { $('message').textContent=e.message; $('send').disabled=false; }
     }

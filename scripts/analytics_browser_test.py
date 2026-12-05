@@ -1,5 +1,6 @@
 """Real local operator login and responsive analytics; email is captured only here."""
 import os
+import re
 from pathlib import Path
 import socket
 import subprocess
@@ -25,6 +26,7 @@ def main():
         worker = directory / 'server.py'
         code_path = directory / 'test-code'
         worker.write_text('''import os
+import re
 from pathlib import Path
 import uvicorn
 from headbop.main import app
@@ -64,9 +66,18 @@ uvicorn.run(app, host='127.0.0.1', port=int(os.environ['TEST_PORT']), proxy_head
                     page.goto(base+'/admin')
                     expect(page.locator('#login')).to_be_visible()
                     expect(page.locator('#dashboard')).to_be_hidden()
+                    page.route('**/api/admin/request-code', lambda route: route.fulfill(status=429, headers={'Retry-After':'125'}, json={'code':'rate_limited'}))
+                    page.locator('#send').click()
+                    expect(page.locator('#send')).to_be_disabled()
+                    expect(page.locator('#send')).to_have_text(re.compile(r'Reenviar em 2:'))
+                    page.unroute('**/api/admin/request-code')
+                    page.reload()
+                    expect(page.locator('#send')).to_be_enabled()
                     page.locator('#send').click()
                     expect(page.locator('#verify')).to_be_visible()
                     expect(page.locator('#code')).to_be_focused()
+                    page.reload()
+                    expect(page.locator('#verify')).to_be_visible()
                     page.locator('#code').fill(code_path.read_text())
                     page.locator('#code').press('Enter')
                     expect(page.locator('#dashboard')).to_be_visible()
