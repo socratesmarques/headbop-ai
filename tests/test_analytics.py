@@ -150,3 +150,30 @@ def test_expired_code_and_changed_admin_email_refuse_access(app, monkeypatch):
         app.state.analytics.clock = lambda: now
         app.state.analytics.email = 'new-owner@example.com'
         assert client.post('/api/admin/verify', json={'challenge': challenge, 'code': codes[0]}).status_code == 400
+
+
+def test_admin_rejected_cooldown_does_not_consume_hourly_allowance(app, monkeypatch):
+    from fastapi import HTTPException
+    analytics = app.state.analytics
+    now = analytics.clock()
+    monkeypatch.setattr(analytics, 'clock', lambda: now)
+    delivered = []
+    monkeypatch.setattr(app.state.commerce, 'send_code', lambda email, code: delivered.append(code) or True)
+    analytics.challenge('test-session')
+    for _ in range(8):
+        with pytest.raises(HTTPException) as exc:
+            analytics.challenge('test-session')
+        assert exc.value.status_code == 429
+        assert exc.value.headers['Retry-After'] == '60'
+    with app.state.auth._connect() as db:
+        row = db.execute('SELECT count FROM rate_limits WHERE bucket=?',
+                         (app.state.auth.private_hash('admin-mail-hour'),)).fetchone()
+        assert row['count'] == 1
+    for index in range(1, 5):
+        now += 61
+        analytics.challenge('test-session')
+    now += 61
+    with pytest.raises(HTTPException) as exc:
+        analytics.challenge('test-session')
+    assert int(exc.value.headers['Retry-After']) > 3000
+    assert len(delivered) == 5

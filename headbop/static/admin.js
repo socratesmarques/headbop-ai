@@ -1,11 +1,22 @@
 (() => {
   const $ = id => document.getElementById(id);
-  let csrf = '', challenge = '';
+  let csrf = '', challenge = '', cooldownTimer;
+  function cooldown(seconds) {
+    clearTimeout(cooldownTimer);
+    const until = Date.now() + Math.min(3600, Math.max(1, seconds)) * 1000;
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((until - Date.now()) / 1000));
+      $('send').disabled = left > 0;
+      $('send').textContent = left ? `Reenviar em ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : 'Enviar código por e-mail →';
+      if (left) cooldownTimer = setTimeout(tick, 1000);
+    };
+    tick();
+  }
   const labels = {direct:'Direto / origem indisponível',google:'Google',instagram:'Instagram',tiktok:'TikTok',youtube:'YouTube',facebook:'Facebook',other:'Outros sites',mobile:'Celular',tablet:'Tablet',desktop:'Computador',reserved:'Aguardando / processando',succeeded:'Concluídos',failed:'Falhas / cancelamentos',paid:'Pagos',refunded:'Reembolsados',chargeback:'Chargebacks',pending:'Pendentes',refused:'Recusados'};
   async function api(path, body) {
     const response = await fetch(path,{method:body === undefined ? 'GET':'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:body === undefined ? undefined:JSON.stringify(body),signal:AbortSignal.timeout(25000)});
     const data = response.status === 204 ? {} : await response.json();
-    if (!response.ok) { const error = new Error(response.status === 429 ? 'Limite de tentativas. Aguarde antes de tentar novamente.' : data.code === 'invalid_recovery_code' ? 'Código inválido, expirado ou já utilizado.' : 'Não foi possível concluir. Tente novamente.'); error.status=response.status; throw error; }
+    if (!response.ok) { const error = new Error(response.status === 429 ? 'Limite de tentativas. Aguarde antes de tentar novamente.' : data.code === 'invalid_recovery_code' ? 'Código inválido, expirado ou já utilizado.' : 'Não foi possível concluir. Tente novamente.'); error.status=response.status; error.retryAfter=Number(response.headers.get('Retry-After') || data.params?.seconds || 60); throw error; }
     return data;
   }
   function row(parent, label, value) { const r=document.createElement('div');r.className='row';const name=document.createElement('span'), n=document.createElement('strong');name.textContent=label;n.textContent=value;r.append(name,n);parent.append(r); }
@@ -25,9 +36,27 @@
     $('updated').textContent='Atualizado em '+new Date().toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});
   }
   async function refresh() { $('refresh').disabled=true;try {const data=await api('/api/admin/metrics?days='+$('period').value);render(data);$('dashboard').hidden=false;$('login').hidden=true;$('message').textContent='';}catch(e){if(e.status===401 || e.status===403){$('dashboard').hidden=true;$('login').hidden=false;$('message').textContent='Confirme seu acesso para ver as métricas.';}else $('message').textContent=e.message;}finally{$('refresh').disabled=false;} }
-  $('send').addEventListener('click',async()=>{ $('send').disabled=true;try{ const data=await api('/api/admin/request-code',{});challenge=data.challenge;$('verify').hidden=false;$('message').textContent='Código enviado ao e-mail autorizado. Confira também o spam.';$('code').focus();}catch(e){$('message').textContent=e.message;}finally{setTimeout(()=>{$('send').disabled=false;},60000);} });
-  $('verify').addEventListener('submit',async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;try{const data=await api('/api/admin/verify',{challenge,code:$('code').value});csrf=data.csrf;$('code').value='';await refresh();}catch(error){$('message').textContent=error.message;}finally{b.disabled=false;} });
+  $('send').addEventListener('click',async()=>{
+    $('send').disabled=true;
+    try {
+      const data=await api('/api/admin/request-code',{});
+      challenge=data.challenge;
+      try { sessionStorage.setItem('headbop_admin_challenge', JSON.stringify({id:challenge,expires:Date.now()+600000})); } catch (_) {}
+      $('verify').hidden=false;
+      $('message').textContent='Código enviado ao e-mail autorizado. Confira também o spam.';
+      $('code').focus();
+      cooldown(60);
+    } catch(e) {
+      if(e.status===429){
+        const seconds=Number.isFinite(e.retryAfter) ? e.retryAfter : 60;
+        $('message').textContent=`Aguarde ${Math.ceil(seconds/60)} minuto(s) para solicitar outro código. Se já recebeu um código neste navegador, você pode usá-lo abaixo.`;
+        cooldown(seconds);
+      } else { $('message').textContent=e.message; $('send').disabled=false; }
+    }
+  });
+  $('verify').addEventListener('submit',async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;try{const data=await api('/api/admin/verify',{challenge,code:$('code').value});csrf=data.csrf;$('code').value='';try{sessionStorage.removeItem('headbop_admin_challenge');}catch(_){}await refresh();}catch(error){$('message').textContent=error.message;}finally{b.disabled=false;} });
   $('refresh').addEventListener('click',refresh);$('period').addEventListener('change',refresh);
   $('logout').addEventListener('click',async()=>{try{await api('/api/admin/logout',{});$('dashboard').hidden=true;$('login').hidden=false;$('verify').hidden=true;$('message').textContent='Você saiu do painel.';}catch(e){$('message').textContent=e.message;}});
+  try { const saved=JSON.parse(sessionStorage.getItem('headbop_admin_challenge') || 'null'); if(saved?.expires>Date.now() && /^[a-f0-9]{32}$/.test(saved.id)){challenge=saved.id;$('verify').hidden=false;} } catch (_) {}
   (async()=>{try{const session=await api('/api/auth/guest',{});csrf=session.csrf;await refresh();}catch(e){$('message').textContent='Não foi possível conectar. Recarregue a página para tentar novamente.';}})();
 })();

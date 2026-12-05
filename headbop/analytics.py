@@ -2,6 +2,7 @@
 from datetime import datetime, timedelta
 import hmac
 import logging
+import math
 import os
 from pathlib import Path
 import secrets
@@ -79,10 +80,27 @@ class Analytics:
     def challenge(self, token):
         if not self.enabled or not self.email:
             fail(503, 'admin_unavailable')
-        for key, limit, window in [('admin-mail-hour', 5, 3600), ('admin-mail-minute', 1, 60)]:
-            retry = self.auth.consume_rate(key, limit, window)
+        # Check both windows before charging either; refused sends consume neither.
+        now = self.clock()
+        policies = [('admin-mail-hour', 5, 3600), ('admin-mail-minute', 1, 60)]
+        with self.commerce.transaction() as db:
+            buckets, retry = [], 0
+            for key, limit, window in policies:
+                bucket = self.auth.private_hash(key)
+                row = db.execute('SELECT count,expires_at FROM rate_limits WHERE bucket=?', (bucket,)).fetchone()
+                active = row is not None and row['expires_at'] > now
+                if active and row['count'] >= limit:
+                    retry = max(retry, max(1, math.ceil(row['expires_at'] - now)))
+                buckets.append((bucket, window, active))
             if retry:
                 fail(429, 'rate_limited', seconds=retry)
+            for bucket, window, active in buckets:
+                if active:
+                    db.execute('UPDATE rate_limits SET count=count+1 WHERE bucket=?', (bucket,))
+                else:
+                    db.execute("""INSERT INTO rate_limits VALUES(?,?,?) ON CONFLICT(bucket)
+                        DO UPDATE SET count=excluded.count,expires_at=excluded.expires_at""",
+                               (bucket, 1, now + window))
         challenge, code = secrets.token_hex(16), f'{secrets.randbelow(100_000_000):08d}'
         session = self.session_hash(token)
         with self.commerce.transaction() as db:
