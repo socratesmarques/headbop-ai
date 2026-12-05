@@ -116,7 +116,7 @@ def main():
             if result.returncode != 0:
                 raise RuntimeError("PostgreSQL did not finish initialization")
             print("Database ready over TCP", flush=True)
-            migration = (ROOT / "supabase/migrations/202612050001_commerce.sql").read_text()
+            migration = "\n".join(path.read_text() for path in sorted((ROOT / "supabase/migrations").glob("*.sql")))
             run(
                 [*docker, "exec", "-i", db_name, "psql", "-U", "postgres", "-v", "ON_ERROR_STOP=1"],
                 migration + f"\nALTER ROLE headbop_server PASSWORD '{password}';",

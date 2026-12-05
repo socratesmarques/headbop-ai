@@ -111,3 +111,11 @@ evitar espera indefinida. O prazo de reserva/cliente inclui a espera limitada.
 Cancelamentos e falhas não consomem previews. Full HD (1080) e 60 FPS exigem
 licença atual ao editar, importar XML e iniciar/executar o render; 24/30 FPS e
 640/720 permanecem selecionáveis. Previews gratuitos continuam em 640 px/24 FPS.
+
+## Monitoramento privado
+
+O painel `/admin` mostra visitas estimadas, fontes, telas, uso do estúdio, checkout,
+licenças ativas e situação da fila/webhooks. Habilite `HEADBOP_ANALYTICS_ENABLED=1`
+e configure `HEADBOP_ADMIN_EMAIL` no servidor após aplicar todas as migrations.
+Acesso por código enviado somente ao administrador, vinculado ao navegador.
+Detalhes de retenção, limites e operação: [ANALYTICS.md](docs/ANALYTICS.md).

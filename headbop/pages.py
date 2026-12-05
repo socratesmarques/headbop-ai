@@ -32,6 +32,7 @@ def install_pages(app, config, store):
 <h2>Identidade e segurança</h2><p>Um cookie HttpOnly identifica sua sessão; não contém a licença premium. O backend consulta a autorização no banco. Sessões comerciais duram até sete dias. O idioma é salvo localmente no navegador. Não usamos fingerprinting, publicidade comportamental ou cookies de marketing nesta aplicação.</p>
 <p>Para limitar abuso, mantemos identificadores HMAC de rede no servidor, protegidos por uma chave privada. Os identificadores usados na franquia diária são removidos após 48 horas, na limpeza periódica; os limites de requisição expiram por janela. A associação de rede da sessão é mantida com a identidade. Esses identificadores são pseudônimos, não dados anônimos. A infraestrutura pode ter logs próprios de conexão, segundo suas políticas.</p>
 <h2>Compra e recuperação</h2><p>O Supabase armazena identidades, sessões em hash, contagem de previews, e-mail e referência do pedido, estado do pagamento, licença e registros mínimos de eventos. A Cakto recebe o pagamento em seu próprio checkout. O Headbop não armazena dados de cartão, CPF ou cópias completas dos webhooks. O provedor de e-mail configurado entrega códigos de acesso. Códigos são guardados apenas em hash e expiram em 10 minutos.</p>
+<h2>Métricas de uso</h2><p>Medimos páginas vistas, origem por categoria, tamanho de tela e atividade recente. Um identificador aleatório por aba é guardado no sessionStorage e convertido no servidor em um HMAC que muda diariamente; as métricas ficam por até 90 dias. Não guardamos IP, URL completa, parâmetros de campanha, nome, e-mail ou conteúdo dos arquivos nas tabelas de visitas. Esses registros são pseudônimos e não identificam com precisão pessoas únicas. DNT e Global Privacy Control desativam a coleta de visitas. Contagens operacionais de previews e pagamentos continuam necessárias ao serviço.</p><button id="analytics-optout" type="button">Desativar métricas de visitas neste navegador</button><p id="analytics-choice" role="status"></p>
 <h2>Retenção e seus pedidos</h2><p>Identidades, contagens e registros de compra e licença permanecem enquanto necessários à recuperação do acesso e à prevenção de abuso. A licença não expira quando o servidor reinicia. Solicitações de exclusão são avaliadas pelo responsável, incluindo eventuais obrigações de conservação de registros. Informe seu pedido ao suporte; não envie senhas, códigos de acesso ou dados de cartão.</p>
 <p>Render, Supabase, Cakto e o provedor de e-mail participam da operação e podem processar dados em regiões diferentes. Consulte também suas políticas.</p>"""),
         "support": ("Suporte e reembolsos", f"""
@@ -47,7 +48,7 @@ def install_pages(app, config, store):
 
     @app.get("/robots.txt", include_in_schema=False)
     def robots():
-        return Response(f"User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /openapi.json\nSitemap: {origin}/sitemap.xml\n", media_type="text/plain")
+        return Response(f"User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /openapi.json\nDisallow: /admin\nSitemap: {origin}/sitemap.xml\n", media_type="text/plain")
 
     @app.get("/sitemap.xml", include_in_schema=False)
     def sitemap():
@@ -56,7 +57,7 @@ def install_pages(app, config, store):
 
     def page(route):
         title, body = content[route]
-        return HTMLResponse(f'''<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{title} — Headbop</title><meta name="description" content="{title} do Headbop. Informações de acesso, arquivos e atendimento."><link rel="canonical" href="{html.escape(origin)}/{route}"><link rel="icon" href="/static/favicon.svg"><link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/product.css"></head><body><main class="legal-page"><a href="/">← Headbop</a><h1>{title}</h1><p>Atualizado em 5 de dezembro de 2026.</p>{body}<nav class="legal-links"><a href="/terms">Termos</a><a href="/privacy">Privacidade</a><a href="/support">Suporte</a></nav></main></body></html>''')
+        return HTMLResponse(f'''<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{title} — Headbop</title><meta name="description" content="{title} do Headbop. Informações de acesso, arquivos e atendimento."><link rel="canonical" href="{html.escape(origin)}/{route}"><link rel="icon" href="/static/favicon.svg"><link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/product.css"><script src="/static/analytics.js" defer></script></head><body><main class="legal-page"><a href="/">← Headbop</a><h1>{title}</h1><p>Atualizado em 5 de dezembro de 2026.</p>{body}<nav class="legal-links"><a href="/terms">Termos</a><a href="/privacy">Privacidade</a><a href="/support">Suporte</a></nav></main></body></html>''')
 
     for route in content:
         # Defaults must not become an overridable public query parameter.
