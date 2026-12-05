@@ -1,109 +1,92 @@
-# Headbop AI 2.0
+# Headbop AI
 
-Crie animações de headbop a partir de uma imagem e um trecho de áudio. A aplicação roda na CPU com Python, FastAPI, Librosa, OpenCV e FFmpeg, sem exigir GPU, conta ou chave de API. O preview exibe o mesmo MP4 disponível para download.
+Uma imagem, um trecho de música e uma animação no ritmo. Estúdio com tema escuro,
+preparação automática, presets Auto/Smooth/Hard/Velocity, pincel inteligente,
+recorte manual, articulação opcional e controles avançados.
 
-## O que oferece
+**Modelo comercial:** dois previews gratuitos concluídos por identidade de navegador,
+sem cadastro. Preview de até 6 segundos com identificação Headbop. Acesso premium de
+R$ 15 em pagamento único libera MP4 completo e projeto editável XML Headbop, sem
+limitação comercial de previews/downloads. Os limites técnicos continuam valendo.
+A aplicação só concede premium após confirmação do pedido na API Cakto e verificação
+do e-mail; o navegador não decide a autorização.
 
-- Seleção da área animada por pincel com reconhecimento opcional de bordas, ou pela imagem inteira.
-- Articulação opcional da cabeça e presets **Auto**, **Smooth**, **Hard** e **Velocity**.
-- Ajustes de BPM, velocidade, easing e squash/stretch.
-- Exportação de vídeo em **MP4** (24, 30 ou 60 fps; formatos original, quadrado e vertical) e projeto editável em **XML Headbop**.
-- Interface em 8 idiomas e indicador de progresso durante a renderização.
+**Estado:** implementação disponível para configurar e validar. Não habilite vendas
+sem Supabase, Cakto, SMTP, proxy e operação verificados. Veja o
+[relatório de entrega](docs/PRODUCTION_REPORT.md) e o [guia de produção](docs/PRODUCTION.md).
 
-## Como usar
+## Desenvolvimento local
 
-1. Abra o estúdio em **Criar meu vídeo** e envie uma imagem PNG/JPEG/WebP e um áudio de **0,5 a 30 segundos**.
-2. Clique em **Analisar e criar**, pinte a área que deve se mover e escolha **Aplicar seleção**.
-3. Ajuste o movimento e clique em **Gerar preview**.
-4. Confira o resultado e baixe o MP4 ou salve o XML para editar depois.
-
-Não é necessário login. As sessões são temporárias: salve o XML para continuar o projeto em outro momento ou dispositivo.
-
-## Requisitos
-
-- **Python 3.12** recomendado (compatível com versões >=3.12 e <3.14).
-- **Git** e **FFmpeg** com suporte a H.264 (`libx264`) e AAC no `PATH`.
-- **Linux:** `libsndfile1`. Não é necessário Node.js.
-
-## Windows (PowerShell)
-
-Instale os pré-requisitos:
-
-```powershell
-winget install --id Git.Git -e
-winget install --id Python.Python.3.12 -e
-winget install --id Gyan.FFmpeg -e
-```
-
-Abra um **novo PowerShell** e execute:
-
-```powershell
-git clone --branch main https://github.com/socratesmarques/headbop-ai.git
-cd headbop-ai
-py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.lock
-.\.venv\Scripts\python.exe -m pip install --no-deps -e .
-$env:HEADBOP_ENV="development"
-$env:HEADBOP_PUBLIC_ORIGIN="http://127.0.0.1:8000"
-.\.venv\Scripts\python.exe -m uvicorn headbop.main:app --host 127.0.0.1 --port 8000 --workers 1
-```
-
-## Linux / Kali
-
-Instale o Python 3.12 se ele ainda não estiver disponível na distribuição. Não substitua o Python do sistema.
+Requer Python 3.12/3.13 e FFmpeg/ffprobe no PATH:
 
 ```bash
-sudo apt-get update
-sudo apt-get install -y git python3-venv ffmpeg libsndfile1
-git clone --branch main https://github.com/socratesmarques/headbop-ai.git
-cd headbop-ai
-python3.12 -m venv .venv
+python -m venv .venv
 . .venv/bin/activate
-python -m pip install -r requirements.lock
-python -m pip install --no-deps -e .
-export HEADBOP_ENV=development
-export HEADBOP_PUBLIC_ORIGIN=http://127.0.0.1:8000
-uvicorn headbop.main:app --host 127.0.0.1 --port 8000 --workers 1
+pip install -r requirements.lock
+pip install --no-deps -e .
+HEADBOP_ENV=development HEADBOP_COMMERCE=1 uvicorn headbop.main:app --host 0.0.0.0 --port 3000 --no-proxy-headers
 ```
 
-Depois de iniciar, acesse **http://127.0.0.1:8000**. Encerre o servidor com `Ctrl+C`.
+Abra `http://localhost:3000`. Nesse modo o banco comercial é SQLite local, para
+experimentação e testes. O checkout fica desativado sem configuração. O editor local
+histórico sem monetização continua disponível com `HEADBOP_COMMERCE=0`.
+**Em produção o freemium é obrigatório e SQLite não é aceito.**
 
-## Docker
+Copie `.env.example` para seu gerenciador de ambiente. O Uvicorn não carrega `.env`
+automaticamente; exporte as variáveis ou use o mecanismo do seu ambiente. Nunca
+versione credenciais. Não existem pagamentos aprovados fictícios no runtime.
+
+## Produção
+
+Render/Docker executam um único worker. `PORT`, `RENDER_EXTERNAL_URL` e `/api/health`
+são suportados. Dados comerciais e sessões ficam no Supabase Postgres; mídia e
+renderização permanecem no servidor. Arquivos são temporários e podem ser perdidos
+em restart/deploy sem disco persistente. Licenças e contagens não dependem deles.
 
 ```bash
 docker build -t headbop-ai .
-docker run -d --name headbop -p 127.0.0.1:8000:8000 \
-  -v headbop_data:/data -e HEADBOP_DATA_DIR=/data \
-  -e HEADBOP_ENV=development \
-  -e HEADBOP_PUBLIC_ORIGIN=http://127.0.0.1:8000 headbop-ai
+# Configure Supabase e demais variáveis do guia antes de usar HEADBOP_ENV=production.
+docker run --rm --env-file .env -p 3000:3000 headbop-ai
 ```
 
-O volume preserva os arquivos entre reinícios do contêiner, respeitando o prazo de expiração dos projetos.
+- [Produção, requisitos, Render e recuperação](docs/PRODUCTION.md)
+- [Cakto, Supabase, franquia e autenticação](docs/COMMERCE.md)
+- [Arquitetura e análise inicial](docs/ARCHITECTURE.md)
+- [Contrato XML e motor](docs/CONTRACT.md)
+- [Regras para alterações](AGENTS.md)
 
-## Projetos e limites
+## Limites e formatos
 
-- **XML v1** mantém o motor original; **XML v2** guarda máscaras, camadas e controles do motor 2.0. A importação preserva a timeline.
-- O **MP4** é o vídeo final; o **XML** permite retomar a edição e incorpora as mídias — tenha cuidado ao compartilhá-lo.
-- Cada arquivo enviado tem limite de **20 MiB**; o prazo padrão das sessões é **24 horas**.
-- Os arquivos são processados no servidor onde a aplicação é executada, sem envio obrigatório a serviços externos.
+Imagem PNG/JPEG/WebP de até 20 MiB e 16 megapixels, normalizada até 1600 px.
+Áudio de 0,5–30 segundos, até 20 MiB, normalizado em WAV mono 22050 Hz.
+MP4 H.264/AAC: 24/30/60 FPS, saída 640/720/1080 e formatos original, quadrado ou
+vertical. As dimensões finais dependem do aspecto. XML v1/v2 incorpora imagem,
+áudio, máscara e animação conforme o esquema; não é XML genérico para outros editores.
+
+O motor v2 é padrão. A preparação usa BPM, energia e confiança rítmica para propor
+movimento equilibrado; ajustes manuais e motor legado continuam disponíveis.
+Análise musical e recorte são heurísticos: revise o resultado antes de exportar.
+A ilustração animada da home é demonstrativa, não um resultado prometido para qualquer imagem.
 
 ## Testes
 
-Com o ambiente configurado, execute os testes unitários e a análise estática:
-
 ```bash
-# Linux (venv ativado)
-python -m pytest -q
-python -m ruff check .
+ruff check .
+pytest -q
+python scripts/browser_smoke.py
+python scripts/i18n_browser_test.py
+python scripts/brush_browser_test.py
+python scripts/commerce_browser_test.py
+python scripts/container_commerce_smoke.py --image headbop-ai
 ```
 
-No Windows, substitua `python` por `.\.venv\Scripts\python.exe`. Para testes de navegador e resultados de desempenho, consulte [o relatório da v2](docs/REPORT_V2.md) e a [CI da main](https://github.com/socratesmarques/headbop-ai/actions?query=branch%3Amain).
+Para integração PostgreSQL, aplique a migration em um **banco descartável** e defina
+`HEADBOP_TEST_DB_URL` com o papel `headbop_server`. Esses testes apagam as tabelas do
+schema de teste; nunca use produção. Sem essa variável, os casos PostgreSQL são
+explicitamente pulados. A CI os executa com um serviço Postgres dedicado.
 
-## Configuração e implantação
+O editor preserva oito idiomas. Novas mensagens comerciais têm português e inglês,
+com fallback inglês nos outros idiomas; páginas de termos, privacidade e suporte
+estão em português. Suporte comercial: Socrates — socratescosta5555@gmail.com.
 
-- Variáveis disponíveis em [`.env.example`](.env.example). Defina-as no ambiente do processo; o `.env` não é carregado automaticamente.
-- Execute com **um único worker**, pois a fila de renderização é local.
-- Para publicar com domínio, HTTPS, limites e persistência, siga [docs/PRODUCTION.md](docs/PRODUCTION.md).
-- Consulte também [arquitetura](docs/ARCHITECTURE.md) e [limitações](docs/LIMITATIONS.md).
-
-Licença [MIT](LICENSE). Atribuição da imagem de teste em [tests/fixtures/ATTRIBUTION.md](tests/fixtures/ATTRIBUTION.md).
+Licença do código: [MIT](LICENSE).

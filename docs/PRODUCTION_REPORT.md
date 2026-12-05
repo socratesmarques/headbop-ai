@@ -1,0 +1,118 @@
+# Relatório de implementação — 5 de dezembro de 2026
+
+## Resultado e condição de lançamento
+
+Implementação na branch `dev/production-commerce`, baseada em `531c2d3` da main.
+Não houve alteração nem deploy na produção atual. **O produto ainda não está
+homologado para abrir vendas**: faltam credenciais/configuração externa e testes
+reais dos provedores descritos abaixo. `CAKTO_ENABLED=0` é o padrão seguro.
+
+## Análise inicial e problemas corrigidos
+
+O repositório foi revisado antes das alterações: FastAPI, autenticação própria com
+SQLite, projetos locais com donos imutáveis, frontend sem framework, análise
+Librosa, composição OpenCV, codificação FFmpeg e motores/XML v1 e v2. A base tinha
+484 testes passando. Foram preservados os contratos de upload, isolamento,
+limites de armazenamento, um render ativo e uma vaga de fila, edição manual,
+pincel inteligente, histórico, idiomas existentes e `/api/health`.
+
+Os principais problemas para comercialização eram a ausência de autorização
+premium e de dados comerciais persistentes, autenticação SQLite dependente do
+disco local, fluxo inicial com passos manuais obrigatórios, apresentação sem
+pagamento/recuperação, falta de validação explícita do proxy e dependências de
+desenvolvimento na imagem de produção. A auditoria também identificou alertas no
+Pillow 12.3.0; o runtime agora usa Pillow 13.0.0.
+
+## Entregas
+
+- Interface escura/verde-limão refinada, presets informados pelo áudio, motor v2
+  padrão, ajustes avançados recolhidos e pincel opcional. Personalização preservada.
+- Modal baseado na referência, responsivo, fechamento/Escape, foco controlado,
+  recuperação por e-mail e pedido, preço e benefícios compatíveis com MP4/XML.
+- Dois previews gratuitos bem-sucedidos por identidade. Reserva atômica impede
+  concorrência ultrapassar a franquia; erros/cancelamentos não cobram. Previews
+  separados de até 6 segundos, 640 px, 24 FPS, com identificação no vídeo.
+- Backend exige licença atual para vídeo completo, Range/inline e XML; premium
+  continua sujeito aos limites técnicos. Proteção proporcional por rede com HMAC.
+- Integração Cakto oficial: checkout hospedado, assinatura/timestamp de webhook,
+  inbox persistente, idempotência, consulta autenticada do pedido, verificação de
+  produto/BRL/R$15 e revogação. Não há aprovação fictícia em produção.
+- Recuperação com código de uso único enviado ao e-mail da compra, validade e
+  tentativas limitadas, sessão rotacionada, sem transferir projetos entre donos.
+- Supabase Postgres privado: dez tabelas, índices, constraints, RLS forçado, papel
+  restrito, TLS verificado e pool limitado. Migração offline da autenticação antiga.
+- Menos trabalho por frame, limites de threads, preview sem renderizar o vídeo
+  completo antes, imagem sem ferramentas de teste e execução sem root.
+- SEO, Open Graph, favicon, sitemap/robots, demonstração, FAQ, termos, privacidade
+  e suporte configurável: Socrates / socratescosta5555@gmail.com.
+- README, AGENTS, documentação operacional/comercial, `.env.example`, blueprint
+  Render, Compose e CI com PostgreSQL, navegadores e smoke de contêiner.
+
+## Evidências de validação
+
+- Base original: **484 testes Python passaram**.
+- Revisão final: **537 testes passaram**, considerando a suíte completa e a
+  reexecução do teste de migração após corrigir seu import no harness. Um caso
+  é pulado intencionalmente: migração para SQLite, pois o destino é PostgreSQL.
+  Inclui compensação de confirmação SQL perdida e preservação de sessões na migração.
+  Há um aviso de depreciação do TestClient/HTTPX, sem falha de execução.
+- `ruff check .`, `git diff --check` e `pip check`: passaram.
+- `pip-audit -r requirements-runtime.lock --no-deps --disable-pip`: nenhuma
+  vulnerabilidade conhecida encontrada na consulta executada. Isso não substitui
+  auditoria dos pacotes Debian nem garante ausência de vulnerabilidades futuras.
+- `browser_smoke.py`: passou com render real, áudio/MP4, XML v1/v2 e edição.
+- `i18n_browser_test.py`: passou nas oito línguas do editor, com trocas repetidas.
+- `brush_browser_test.py`: passou em desktop, toque, teclado, desfazer/refazer,
+  máscaras, falhas e ausência de render automático involuntário.
+- `commerce_browser_test.py`: passou com dois previews reais, bloqueios HTTP,
+  modal, preservação do projeto, foco e larguras **320/390/768/1024/1440 px**.
+- Testes comerciais rodaram tanto em SQLite de desenvolvimento quanto em
+  PostgreSQL 17 descartável, incluindo RLS/permissões, reservas concorrentes,
+  duplicação/revogação de pagamentos, códigos expirados e persistência entre
+  instâncias. Os provedores externos foram substituídos apenas nos testes.
+- Docker: construção concluída, imagem aproximadamente **1,29 GB** não comprimida.
+  A execução local do smoke completo de produção ficou bloqueada por falta de
+  espaço do host de 8 GB com driver VFS, ao copiar camadas para iniciar contêineres.
+  O teste foi incluído no CI; não confundir build aprovado com execução homologada.
+- Produção existente: `/api/health` respondeu 200 após uma primeira consulta expirar.
+  Essa leitura não é teste de carga nem valida o código desta branch no Render.
+
+## Configuração externa obrigatória
+
+1. Criar/selecionar Supabase, aplicar migration, definir senha do papel restrito,
+   montar CA, configurar URI com `verify-full`, backups e restauração testada.
+2. Se preservar usuários/projetos antigos, parar escritores, fazer backup e usar
+   a migração offline; manter os IDs dos donos e o diretório de mídia.
+3. Configurar produto único Cakto de R$15, checkout, credenciais de leitura de
+   pedidos e webhook assinado. Testar compra real controlada, pendência, recusa,
+   duplicação, reembolso e chargeback na conta autorizada, sem usar evento fixo
+   do painel como prova de pagamento.
+4. Configurar SMTP/STARTTLS e remetente autorizado; validar entrega, caixa de spam
+   e recuperação de acesso no dispositivo original e em outro navegador.
+5. Confirmar os proxies reais do Render e configurar apenas esses IPs/CIDRs.
+   Testar spoofing no ingresso real. Manter a chave HMAC estável entre deploys.
+6. Provisionar capacidade adequada e medir carga/latência/memória. Ponto inicial
+   recomendado: 2 vCPU / 4 GiB, uma instância/worker; não é benchmark nem promessa
+   de capacidade. O Render gratuito pode suspender e perder arquivos locais.
+7. Validar reinício real, recuperação de eventos e restauração de backup; monitorar
+   webhooks pendentes e reenvios. Não foi implementado artifício para manter o
+   Render gratuito acordado nem reconciliação periódica de todos os pedidos.
+8. Revisar informações legais e definir retenção comercial, exclusão de dados,
+   atendimento e política operacional de reembolso com o responsável. Nenhum
+   CNPJ, endereço, testemunho, SLA ou prazo jurídico foi inventado.
+
+## Limitações conhecidas
+
+- Identidades anônimas dependem da sessão: não existe identificação perfeita de
+  uma pessoa sem cadastro/fingerprinting. O limite diário por rede reduz abuso;
+  redes compartilhadas podem atingir o limite juntas.
+- Mídia continua local e temporária. O banco comercial persistente não transforma
+  arquivos em backup; recuperar premium em outro navegador não transfere projetos.
+- Comercialização nova está em português/inglês, com fallback em inglês nos demais
+  idiomas; o editor mantém seus oito idiomas. Revisão humana das traduções segue útil.
+- Licenças vitalícias continuam sujeitas a reembolso/chargeback e aos limites
+  técnicos. Reversões de disputas precisam de revisão administrativa documentada.
+- Falhas simultâneas de banco/processo exigem observabilidade e conciliação; testes
+  não cobrem todas as interrupções possíveis de infraestrutura distribuída.
+- Não foram executados teste de carga em infraestrutura comercial, pentest externo,
+  varredura CVE da imagem Debian ou homologação real de Cakto/Supabase/SMTP/Render.

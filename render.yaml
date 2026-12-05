@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: headbop-ai
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: HEADBOP_ENV
+        value: production
+      - key: SUPABASE_DB_URL
+        sync: false
+      - key: HEADBOP_PRIVACY_KEY
+        generateValue: true
+      - key: HEADBOP_TRUSTED_PROXIES
+        sync: false
+      - key: CAKTO_ENABLED
+        value: "0"
+      - key: HEADBOP_OPERATOR
+        value: Socrates
+      - key: HEADBOP_SUPPORT_EMAIL
+        value: socratescosta5555@gmail.com
+# Select a paid capacity appropriate to docs/PRODUCTION.md before enabling sales.
+# Add the Supabase CA as a Secret File and configure Cakto/SMTP in the dashboard.

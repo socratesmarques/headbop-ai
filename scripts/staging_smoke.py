@@ -1,4 +1,6 @@
-"""Exercise the production Compose configuration through locally trusted HTTPS.
+"""Exercise the legacy/editor Compose flow through locally trusted HTTPS.
+
+Commercial production is covered by container_commerce_smoke.py and Postgres tests.
 
 Run after building the application image:
   python scripts/staging_smoke.py --image headbop-ai:public-studio
@@ -76,6 +78,12 @@ def main():
     image: {json.dumps(args.image)}
     environment:
       HEADBOP_PUBLIC_ORIGIN: {json.dumps(origin)}
+      HEADBOP_ENV: development
+      HEADBOP_COMMERCE: "0"
+      HEADBOP_TRUSTED_PROXIES: ""
+    env_file: !reset []
+    volumes: !override
+      - headbop_data:/data
   caddy:
     ports: !override
       - "127.0.0.1:{args.http_port}:80"
@@ -93,7 +101,7 @@ def main():
         started = False
         try:
             run([*compose, 'config', '--quiet'])
-            step('Starting isolated production Compose with local TLS')
+            step('Starting isolated editor Compose with local TLS')
             started = True
             run([*compose, 'up', '-d', '--no-build'], timeout=60)
             app_id = run([*compose, 'ps', '-q', 'app']).strip()
@@ -295,7 +303,7 @@ def main():
             result['http_redirect'] = 308
             result['image_id'] = inspected['Image']
             result['passed'] = True
-            step('PASS: production Compose, trusted local TLS, guest/CSRF/ownership, smart brush/video/XML, persistence and abuse limits')
+            step('PASS: editor Compose, trusted local TLS, guest/CSRF/ownership, smart brush/video/XML, persistence and abuse limits')
         finally:
             for instance in locals().get('clients', []):
                 instance.close()

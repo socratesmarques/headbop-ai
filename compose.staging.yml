@@ -4,6 +4,7 @@ services:
     build: .
     restart: unless-stopped
     init: true
+    env_file: .env
     environment:
       HEADBOP_DATA_DIR: /data
       HEADBOP_ENV: production
@@ -16,9 +17,11 @@ services:
       HEADBOP_RENDER_TIMEOUT_SECONDS: "300"
       HEADBOP_MAX_VIDEO_MIB: "64"
     # The backend port is private. Only Caddy may set forwarded client addresses.
-    command: ["uvicorn", "headbop.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--forwarded-allow-ips", "*"]
+    command: ["uvicorn", "headbop.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--no-proxy-headers"]
     volumes:
       - headbop_data:/data
+      # Supply the Supabase CA as a read-only file; adapt this host path.
+      - ${HEADBOP_DB_CA_FILE:-./work/supabase-ca.crt}:/etc/secrets/supabase-ca.crt:ro
     expose:
       - "8000"
     cpus: 2.0
