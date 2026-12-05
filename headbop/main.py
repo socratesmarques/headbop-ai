@@ -21,6 +21,7 @@ from fastapi.staticfiles import StaticFiles
 from PIL import Image, ImageOps, UnidentifiedImageError
 from pydantic import BaseModel, ConfigDict, Field
 
+from .analytics import Analytics, install_analytics
 from .animation import generate_keyframes, generate_motion
 from .audio import analyze_audio
 from .formats import export_project, import_project
@@ -138,6 +139,7 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
     config = SecurityConfig.from_env()
     auth = auth_store(store.root / "security.sqlite3")
     commerce = Commerce(auth, CommerceConfig.from_env(config.environment))
+    analytics = Analytics(commerce)
     admission = Admission()
     pool = None
     stop = threading.Event()
@@ -150,6 +152,7 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
         while not stop.wait(300):
             try:
                 store.cleanup()
+                analytics.cleanup()
                 commerce.cleanup() if commerce.config.enabled else auth.cleanup(store.owner_ids())
             except Exception:
                 LOGGER.warning("Scheduled cleanup deferred")
@@ -174,6 +177,7 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
             pool = RenderQueue(aging_seconds=2 * config.render_timeout)
             stop = threading.Event()
             store.cleanup()
+            analytics.cleanup()
             commerce.cleanup() if commerce.config.enabled else auth.cleanup(store.owner_ids())
             cleaner = threading.Thread(target=cleanup_loop, daemon=True)
             cleaner.start()
@@ -205,6 +209,8 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
     def body_limit(path):
         if path == "/api/webhooks/cakto":
             return 256 * 1024
+        if path.startswith("/api/admin/") or path == "/api/analytics/event":
+            return 1024
         if path == "/api/import":
             return MAX_XML
         if path == "/api/projects":
@@ -262,6 +268,16 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
             return
         if request.method not in SAFE_METHODS:
             config.check_origin(request)
+        if path == "/api/analytics/event" and request.method == "POST":
+            length = request.headers.get("content-length", "")
+            if not length.isdigit() or int(length) > 1024:
+                fail(413, "upload_too_large")
+            consume("analytics-global", 600, 60)
+            consume("analytics-day:" + analytics.day(), 5000, 86400)
+            consume("analytics-peer:" + peer, 120, 60)
+            return
+        if path.startswith("/api/admin/"):
+            consume("admin-peer:" + peer, 60, 60)
         if path == "/api/auth/login" and request.method == "POST":
             consume("login-global", 60, 60)
             consume("login-ip:" + peer, 10, 600)
@@ -416,6 +432,7 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
     def checkout():
         if not commerce.config.enabled or not commerce.config.payments:
             fail(503, "payments_unavailable")
+        analytics.checkout()
         return {"url": commerce.config.checkout}
 
     @app.post("/api/webhooks/cakto", status_code=202)
@@ -872,6 +889,8 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
                      parsed.get("foreground"), parsed.get("segmentation_info"),
                      owner_id=request.state.user["id"], reservation=request.state.reservation)
 
+    install_analytics(app, analytics, config, store)
+    app.state.analytics = analytics
     install_pages(app, config, store)
     app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")
     app.mount("/", StaticFiles(directory=Path(__file__).parent / "static", html=True), name="web")

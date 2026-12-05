@@ -328,8 +328,10 @@ class Commerce:
                 smtp.starttls(context=ssl.create_default_context())
                 smtp.login(os.environ["SMTP_USER"], os.environ["SMTP_PASSWORD"])
                 smtp.send_message(message)
+            return True
         except Exception:
             LOG.warning("Recovery email delivery failed; user can request a new code")
+            return False
 
     def cleanup(self):
         with self.transaction() as db:

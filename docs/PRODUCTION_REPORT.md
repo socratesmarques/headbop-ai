@@ -210,3 +210,26 @@ Postgres ignorados sem banco descartável), navegador comercial com dois preview
 reais e bloqueio dos controles pagos, oito idiomas em desktop/390/320 px e Ruff.
 A primeira suíte completa teve 552 aprovações e uma falha de catálogo dos novos
 rótulos; o catálogo foi corrigido e sua suíte passou. CI completo acompanha o PR.
+
+## Analytics e administração — 05/12/2026
+
+Implementados analytics próprios com retenção de 90 dias e painel `/admin`
+protegido por código enviado ao e-mail do operador. Nenhuma permissão comercial
+é derivada da telemetria. Métricas não expõem registros individuais.
+
+Testes direcionados: 5 aprovados e 1 Postgres ignorado sem banco descartável;
+navegador real aprovado para login, saída, opt-out e 320/390/768/1440 px.
+A suíte completa, Postgres descartável, Docker e demais fluxos acompanham o PR.
+Supabase advisors não apresentou alertas antes da migration. Verificação final
+de grants/RLS e coleta ocorrerá após aplicar a migration e publicar.
+
+Não inclui monitoramento externo de uptime nem alertas automáticos. O painel
+consulta o próprio serviço e não detecta o período em que ele fica suspenso.
+Visitas anteriores à ativação não podem ser reconstruídas com precisão.
+
+Validação adicional: suíte local completa com 559 aprovações e 35 testes
+ignorados (Postgres não configurado localmente). No CI, a migration e a
+persistência Postgres passaram; o teste de inventário esperava dez tabelas e
+foi atualizado para incluir as quatro novas, mantendo a exigência de RLS
+forçado em todas. Migration aplicada no Supabase; grants públicos ausentes
+e advisors sem alertas após aplicação.

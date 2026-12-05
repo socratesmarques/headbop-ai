@@ -30,7 +30,7 @@ jobs:
         env:
           PGPASSWORD: local-ci-only
         run: |
-          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f supabase/migrations/202612050001_commerce.sql
+          for migration in supabase/migrations/*.sql; do psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f "$migration"; done
           psql -h 127.0.0.1 -U postgres -c "ALTER ROLE headbop_server PASSWORD 'local-ci-only'"
       - run: pip check && ruff check . && pytest -q
       - run: pip install pip-audit && pip-audit -r requirements-runtime.lock --no-deps --disable-pip
@@ -47,6 +47,7 @@ jobs:
           python scripts/i18n_browser_test.py
           python scripts/brush_browser_test.py
           python scripts/commerce_browser_test.py
+          python scripts/analytics_browser_test.py
       - name: Browser failure summary
         if: failure()
         run: |

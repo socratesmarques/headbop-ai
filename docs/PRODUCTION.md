@@ -171,3 +171,10 @@ evitar espera indefinida. O prazo de reserva/cliente inclui a espera limitada.
 Cancelamentos e falhas não consomem previews. Full HD (1080) e 60 FPS exigem
 licença atual ao editar, importar XML e iniciar/executar o render; 24/30 FPS e
 640/720 permanecem selecionáveis. Previews gratuitos continuam em 640 px/24 FPS.
+
+## Analytics e painel administrativo
+
+Aplique também a migration `analytics_admin`; o CI e o smoke Docker percorrem
+todas as migrations em ordem. Configure `HEADBOP_ANALYTICS_ENABLED=1` e
+`HEADBOP_ADMIN_EMAIL` para habilitar `/admin`. Não há credencial pública de banco.
+Veja [ANALYTICS.md](ANALYTICS.md) para métricas, acesso, limites e retenção.
