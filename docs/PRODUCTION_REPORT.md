@@ -63,6 +63,9 @@ Pillow 12.3.0; o runtime agora usa Pillow 13.0.0.
 - `i18n_browser_test.py`: passou nas oito línguas do editor, com trocas repetidas.
 - `brush_browser_test.py`: passou em desktop, toque, teclado, desfazer/refazer,
   máscaras, falhas e ausência de render automático involuntário.
+- Os quatro scripts de navegador também passaram no GitHub Actions, junto com
+  os 537 testes, lint e auditoria de dependências.
+  [Execução e logs](https://github.com/socratesmarques/headbop-ai/actions/runs/47537048477/job/145726699319).
 - `commerce_browser_test.py`: passou com dois previews reais, bloqueios HTTP,
   modal, preservação do projeto, foco e larguras **320/390/768/1024/1440 px**.
 - Testes comerciais rodaram tanto em SQLite de desenvolvimento quanto em
@@ -72,7 +75,12 @@ Pillow 12.3.0; o runtime agora usa Pillow 13.0.0.
 - Docker: construção concluída, imagem aproximadamente **1,29 GB** não comprimida.
   A execução local do smoke completo de produção ficou bloqueada por falta de
   espaço do host de 8 GB com driver VFS, ao copiar camadas para iniciar contêineres.
-  O teste foi incluído no CI; não confundir build aprovado com execução homologada.
+  O mesmo smoke **passou no GitHub Actions** após corrigir a espera pelo servidor
+  PostgreSQL definitivo e a descoberta da porta efêmera após reinício: `PORT=3107`,
+  origem Render, TLS `verify-full`, cookie seguro, sessão/franquia persistentes após
+  reinício, checkout desativado, UID 10001 e `pip check`.
+  [Execução e logs](https://github.com/socratesmarques/headbop-ai/actions/runs/47537496808/job/145728098725).
+  Isso valida o contêiner com PostgreSQL descartável, não uma conta Supabase/Render real.
 - Produção existente: `/api/health` respondeu 200 após uma primeira consulta expirar.
   Essa leitura não é teste de carga nem valida o código desta branch no Render.
 
