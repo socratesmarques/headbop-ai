@@ -19,5 +19,8 @@ RUN useradd --create-home --uid 10001 headbop && mkdir -p /data \
     && chown headbop:headbop /data && chmod -R a+rX /app
 USER headbop
 EXPOSE 8000
-HEALTHCHECK --interval=30s --timeout=5s --start-period=20s CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"
-CMD ["uvicorn", "headbop.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
+# Render provides PORT; local Docker and Compose keep port 8000.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s CMD ["python", "-c", "import os, urllib.request; urllib.request.urlopen('http://127.0.0.1:' + (os.getenv('PORT') or '8000') + '/api/health', timeout=3)"]
+# Use Render's canonical HTTPS origin unless explicitly configured.
+# Keep the existing single worker and conservative proxy trust policy.
+CMD ["sh", "-c", "if [ -z \"${HEADBOP_PUBLIC_ORIGIN:-}\" ] && [ -n \"${RENDER_EXTERNAL_URL:-}\" ]; then export HEADBOP_PUBLIC_ORIGIN=\"$RENDER_EXTERNAL_URL\"; fi; exec uvicorn headbop.main:app --host 0.0.0.0 --port \"${PORT:-8000}\" --workers 1"]
