@@ -88,3 +88,35 @@ ou `current` para refinar uma máscara salva. Máscara, rig e metadados são pre
 antes da troca dos arquivos; falhas restauram a seleção e o vídeo anteriores.
 Pintura usa uma camada única até articulação explícita. Máscaras pintadas exportam
 XML v2, inclusive no motor `legacy`, para preservar a seleção arbitrária.
+
+## Evolução comercial — dezembro de 2026
+
+A descrição acima registra a base anterior. Nesta versão, a escolha por pincel
+passou a ser opcional: a análise já prepara parâmetros v2 e o usuário pode gerar
+preview diretamente. `presets.py` usa BPM, energia média e confiança rítmica para
+valores conservadores; importações preservam seus ajustes e keyframes.
+
+A análise inicial identificou: estado de autenticação somente em SQLite local;
+exports completos sem licença; seleção obrigatória mesmo quando a preparação
+poderia bastar; home clara divergindo do tema solicitado; ausência de fila de
+pagamentos, recuperação, páginas comerciais e persistência externa. Também foi
+identificada uma versão Pillow com alertas de segurança, corrigida para 13.0.0.
+Os 484 testes anteriores passaram antes de qualquer implementação.
+
+`database.py` adapta o contrato de autenticação ao Postgres privado do Supabase,
+com pool limitado, transações serializadas e papel restrito. `commerce.py` mantém
+franquia, licenças, fila idempotente de webhook e verificação por e-mail. A API segue
+aplicando origem/CSRF, quotas técnicas e propriedade de projetos. `pages.py` fornece
+home, sitemap, robots e páginas comerciais indexáveis com configuração escapada.
+
+A renderização gratuita é uma tarefa distinta, corta a duração antes de codificar
+e aplica identificação visual. O arquivo recebe o nome privado `preview.mp4` e tem
+rota própria. Full MP4/XML sempre exigem licença atual. Frames não são acumulados
+em memória; tempos de keyframes são pré-calculados uma vez. Falhas e cancelamento
+não consomem a reserva de preview. O SQLite anterior permanece apenas no modo local
+ou como origem da migração offline, nunca como fallback comercial de produção.
+
+O processamento de imagem/áudio continua local, sem redes de IA, banco de blobs ou
+workers migrados ao Supabase. O advisory lock do banco não transforma a fila local
+em arquitetura multi-instância. Veja [COMMERCE.md](COMMERCE.md) para invariantes,
+segurança e transições, e [PRODUCTION.md](PRODUCTION.md) para operação.

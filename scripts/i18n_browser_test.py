@@ -66,6 +66,8 @@ def api(route):
     if path in {'/api/auth/session', '/api/auth/guest'}:
         body = {'user': {'id': 'b' * 32, 'username': 'browser-test', 'guest': True}, 'csrf': 'test-csrf',
                 'expires_at': time.time() + 3600}
+    elif path == '/api/access':
+        body = {'premium': True, 'remaining': None, 'payments_available': False}
     elif path == '/api/projects':
         body = {'projects': []}
     elif path.endswith('/render'):

@@ -65,7 +65,7 @@ def test_visible_html_messages_are_catalogued():
     parser.feed((ROOT / 'headbop/static/index.html').read_text())
     technical = {'headbop', 'AI', 'HEADBOP STUDIO', 'ϟ', 'BPM', 'Headbop 2.0',
                  '24 FPS', '30 FPS', '60 FPS', '720 · HD', '1080 · Full HD',
-                 'MP4', 'HEADBOP AI', 'OPEN SOURCE', 'Headbop', 'GitHub', 'GitHub ↗'}
+                 'R$', 'MP4', 'HEADBOP AI', 'OPEN SOURCE', 'Headbop', 'GitHub', 'GitHub ↗'}
     known = set(CATALOGS['pt-BR']) | set(CATALOGS['pt-BR'].values()) | technical
     assert set(parser.messages) <= known
 

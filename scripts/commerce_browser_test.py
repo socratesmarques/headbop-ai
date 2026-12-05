@@ -1,0 +1,149 @@
+"""Real free-preview journey plus responsive, keyboard-accessible purchase dialog."""
+
+import os
+from pathlib import Path
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+
+import httpx
+from playwright.sync_api import expect, sync_playwright
+from browser_smoke import media_files
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def main():
+    results = ROOT / "test-results" / "commerce"
+    results.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="headbop-commercial-browser-") as folder:
+        directory = Path(folder)
+        image, audio = media_files(directory)
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            port = sock.getsockname()[1]
+        base = f"http://127.0.0.1:{port}"
+        env = {
+            **os.environ,
+            "HEADBOP_ENV": "development",
+            "HEADBOP_COMMERCE": "1",
+            "HEADBOP_PUBLIC_ORIGIN": base,
+            "HEADBOP_DATA_DIR": str(directory / "data"),
+            "SUPABASE_DB_URL": "",
+            "CAKTO_ENABLED": "0",
+            "HEADBOP_TRUSTED_PROXIES": "",
+        }
+        with (results / "server.log").open("w") as log:
+            server = subprocess.Popen(
+                [
+                    sys.executable,
+                    "-m",
+                    "uvicorn",
+                    "headbop.main:app",
+                    "--port",
+                    str(port),
+                    "--no-proxy-headers",
+                ],
+                cwd=ROOT,
+                env=env,
+                stdout=log,
+                stderr=log,
+            )
+            try:
+                for _ in range(80):
+                    try:
+                        if httpx.get(base + "/api/health").status_code == 200:
+                            break
+                    except httpx.HTTPError:
+                        pass
+                    time.sleep(0.25)
+                with sync_playwright() as p:
+                    browser = p.chromium.launch(
+                        executable_path=os.getenv(
+                            "HEADBOP_BROWSER_EXECUTABLE", "/usr/bin/chromium"
+                        ),
+                        args=["--no-sandbox"],
+                    )
+                    context = browser.new_context(
+                        locale="pt-BR",
+                        reduced_motion="reduce",
+                        viewport={"width": 1440, "height": 1000},
+                    )
+                    page = context.new_page()
+                    errors = []
+                    page.on("pageerror", lambda error: errors.append(str(error)))
+                    page.goto(base)
+                    page.locator("#start-creating").click()
+                    expect(page.locator("#preview-allowance")).to_contain_text("2 de 2")
+                    page.locator("#image-file").set_input_files(image)
+                    page.locator("#audio-file").set_input_files(audio)
+                    page.locator("#analyze-button").click()
+                    expect(page.locator("#render-button")).to_be_enabled(timeout=120000)
+                    expect(page.locator("#brush-panel")).to_be_hidden()
+                    expect(page.locator("#advanced-settings")).not_to_have_attribute("open", "")
+                    page.locator("#render-button").click()
+                    expect(page.locator("#preview-state")).to_have_text(
+                        "PRONTO PARA DAR PLAY", timeout=120000
+                    )
+                    expect(page.locator("#preview-allowance")).to_contain_text("1 de 2")
+                    assert "/preview?" in page.locator("#preview-video").get_attribute("src")
+                    page.locator("#download-video").click()
+                    expect(page.locator("#purchase-dialog")).to_be_visible()
+                    page.keyboard.press("Escape")
+                    expect(page.locator("#download-video")).to_be_focused()
+                    with page.expect_response(
+                        lambda response: "/preset?motion=smooth" in response.url
+                    ):
+                        page.locator('[data-motion="smooth"]').click()
+                    expect(page.locator("#render-button")).to_be_enabled()
+                    page.locator("#render-button").click()
+                    expect(page.locator("#purchase-dialog")).to_be_visible(timeout=120000)
+                    expect(page.locator("#preview-allowance")).to_contain_text("0 de 2")
+                    project_id = page.evaluate("state.project.id")
+                    blocked = page.evaluate(
+                        """async id => {
+                      const headers={'Content-Type':'application/json','X-CSRF-Token':headbopAuth.csrf};
+                      const project=await (await fetch('/api/projects/'+id)).json();
+                      await fetch('/api/projects/'+id+'/settings',{method:'PUT',headers,body:JSON.stringify(project.settings)});
+                      return await Promise.all(['/render','/render?full=true','/video?download=false','/video?download=true','/export'].map(async path => (await fetch('/api/projects/'+id+path,{method:path.startsWith('/render')?'POST':'GET',headers})).status));
+                    }""",
+                        project_id,
+                    )
+                    assert blocked == [402] * 5, blocked
+                    for width in (320, 390, 768, 1024, 1440):
+                        page.set_viewport_size({"width": width, "height": 900})
+                        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+                        assert page.locator("#purchase-dialog").evaluate(
+                            "e=>e.scrollWidth<=e.clientWidth"
+                        )
+                        page.locator("#purchase-dialog").evaluate("e=>e.scrollTop=0")
+                        page.screenshot(path=str(results / f"modal-{width}.png"))
+                        page.locator("#purchase-close").click()
+                        expect(page.locator("#purchase-dialog")).to_be_hidden()
+                        assert page.evaluate("state.project.id") == project_id
+                        page.locator("#render-button").click()
+                        expect(page.locator("#purchase-dialog")).to_be_visible()
+                    # A modal traps keyboard navigation in the dialog (native <dialog>).
+                    for _ in range(12):
+                        page.keyboard.press("Tab")
+                        assert page.evaluate(
+                            "document.activeElement.closest('#purchase-dialog') !== null"
+                        )
+                    assert not errors, errors
+                    browser.close()
+                print(
+                    "PASS: 2 real previews, backend bypass attempts, payment modal, project preservation, keyboard focus, 320/390/768/1024/1440px"
+                )
+            finally:
+                server.terminate()
+                try:
+                    server.wait(timeout=20)
+                except subprocess.TimeoutExpired:
+                    server.kill()
+                    server.wait()
+
+
+if __name__ == "__main__":
+    main()

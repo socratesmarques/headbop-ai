@@ -1,142 +1,109 @@
-# Implantação do estúdio público
+# Produção comercial — Render + Docker + Supabase
 
-A home é pública. Ao entrar no estúdio, a aplicação cria uma sessão privada para
-o navegador, sem cadastro, senha ou provisionamento pelo administrador. Projetos,
-mídia e exportação continuam protegidos por autorização: uma sessão só acessa
-seus próprios projetos. Não há recuperação por e-mail ou provedor de identidade.
-Esta configuração atende uma única instância Linux, com uma fila de renderização
-limitada. Não aumente `--workers` nem compartilhe o volume entre réplicas: o
-controle de concorrência e as reservas de disco são locais ao processo.
+Esta versão implementa o produto, mas **não certifica a implantação real**. Não
+publique com vendas habilitadas antes de validar os serviços externos abaixo.
+O plano gratuito do Render suspende o serviço e usa disco efêmero; não é uma base
+adequada para promessa de disponibilidade comercial. Não há keep-alive artificial.
 
-## Docker e HTTPS
+## Infraestrutura
 
-Requer Docker Engine/Compose, domínio com DNS apontando ao servidor e portas
-TCP 80/443 disponíveis. Crie `.env` (ignorado pelo Git):
+- Uma instância Linux, um worker Uvicorn, uma renderização ativa e outra na fila.
+- Ponto de partida recomendado: **2 vCPU, 4 GiB RAM e pelo menos 4 GiB de disco útil**
+  para os limites padrão (2 GiB de mídia mais reservas/sistema). Não é um benchmark
+  de capacidade: faça teste de carga com seus áudios, recortes e resoluções.
+- Render pago sem suspensão para vendas, HTTPS, domínio canônico e alertas.
+- Supabase Postgres persistente, backup e restore testados, TLS validado e papel
+  restrito. Não mover mídia/processamento para o Supabase.
+- SMTP com STARTTLS, remetente autenticado e entrega testada. Produto/checkout Cakto
+  configurados conforme [COMMERCE.md](COMMERCE.md).
 
-```dotenv
-HEADBOP_DOMAIN=studio.exemplo.com
-```
+## Preparação
 
-O nome `compose.staging.yml` foi mantido para preservar o caminho de implantação
-existente. Ele protege as sessões da aplicação, sem senha compartilhada do Caddy:
+1. Faça backup do volume e identifique a revisão implantada. O código anterior à
+   monetização permite exportação gratuita: rollback público para ele reabre acesso.
+2. Aplique a migration do diretório `supabase/migrations` como administrador.
+3. Defina senha de `headbop_server` fora do repositório. Copie o certificado raiz do
+   Supabase para um Secret File do Render, por exemplo `/etc/secrets/supabase-ca.crt`.
+4. Configure as variáveis de `.env.example` no Render; não copie `.env` para a imagem.
+   `HEADBOP_ENV=production`, `SUPABASE_DB_URL` com `sslmode=verify-full`, chave privada
+   estável e `HEADBOP_PUBLIC_ORIGIN` (ou `RENDER_EXTERNAL_URL`) são obrigatórios.
+5. Comece com `CAKTO_ENABLED=0`. O estúdio funciona com dois previews; o checkout
+   fica indisponível até todas as credenciais estarem configuradas.
+6. Configure Cakto/SMTP, verifique pagamentos e recuperação reais em ambiente
+   controlado e habilite vendas após revisão dos dados comerciais e políticas.
 
-```bash
-docker compose -f compose.staging.yml config --quiet
-docker compose -f compose.staging.yml up -d --build
-```
+A imagem usa `PORT` fornecida pelo Render (8000 se ausente), usuário sem root,
+FFmpeg/libsndfile e somente dependências de runtime. OpenCV, BLAS, OMP e Numba têm
+threads limitadas. FFmpeg usa duas threads, frames são enviados por pipe, sem
+armazenar a sequência inteira. O preview gratuito codifica somente até seis
+segundos. O motor reutiliza os tempos de keyframes durante a renderização.
 
-Abra o endereço HTTPS e clique em **Criar meu vídeo**. A home sozinha não cria
-identidades no banco. `POST /api/auth/guest` exige a origem correta e reutiliza
-uma sessão válida; não renova sua duração absoluta. O cookie de sessão é Secure,
-HttpOnly e SameSite=Strict; o token opaco é armazenado por hash no servidor.
-Sessões duram no máximo 12 horas. Alterações em projetos exigem origem correta e
-token CSRF. Limpar cookies ou expirar a sessão remove o acesso pelo navegador;
-o usuário deve salvar MP4/XML antes disso. O TTL dos arquivos não prolonga a sessão.
+`GET /api/health` permanece público e compatível. Ele confirma o processo e FFmpeg,
+**não** a entrega SMTP, a Cakto ou o estado do Supabase. Monitore também requisições
+funcionais autenticadas, idade da fila de pagamentos, disco, memória, 429 e erros.
 
-O banco `security.sqlite3` reside no mesmo volume persistente dos projetos. Faça
-backup desse volume com a aplicação parada; preserve permissões e proteja a cópia
-como um segredo. Os comandos e o login de contas nomeadas continuam disponíveis
-para instalações anteriores, mas não são necessários para liberar o estúdio:
+## Proxy e identificação de clientes
 
-```bash
-docker compose -f compose.staging.yml exec app python -m headbop.manage users list
-docker compose -f compose.staging.yml exec app python -m headbop.manage users reset alice
-docker compose -f compose.staging.yml exec app python -m headbop.manage users disable alice
-```
+O Docker executa Uvicorn com `--no-proxy-headers`. O próprio backend consulta
+`HEADBOP_TRUSTED_PROXIES`: IPs/CIDRs de ingressos confirmados, separados por vírgula.
+Sem configuração, ignora os headers e limita pelo peer TCP — seguro contra spoofing,
+mas todos os visitantes atrás de um mesmo proxy podem compartilhar cotas.
 
-Reset e desativação revogam as sessões existentes. Contas temporárias não aceitam
-login por senha e não aparecem na lista de contas administradas.
+Não use `*`, `0.0.0.0/0` ou `::/0`. Confirme os ingressos efetivos do Render; não
+confunda IPs de saída com endereços de entrada. A cadeia `X-Forwarded-For` é percorrida
+da direita para a esquerda até o primeiro salto não confiável. Headers arbitrários
+enviados diretamente por clientes não participam da identidade. Teste com duas redes
+e headers forjados antes de vendas. Não publique a porta direta do backend.
 
-## Migração sem perder projetos
+O Compose é uma alternativa de servidor próprio, requer `.env` e certificado local
+mapeado. Caddy sobrescreve `X-Forwarded-For`. Configure só o endereço/rede privada
+exclusiva desse Caddy como confiável; não presuma que todas as redes privadas sejam
+seguras. Consulte [orientação oficial Render](https://render.com/articles/how-to-proxy-analytics-through-your-own-domain).
 
-Antes de atualizar, pare o serviço e faça uma cópia do volume `headbop_data`.
-Não execute `down -v`. Projetos antigos não têm proprietário; eles permanecem no
-disco e ficam inacessíveis pela API até atribuição explícita. Identifique o dono
-correto e execute, para cada projeto:
+## Sessões antigas e migração
 
-```bash
-docker compose -f compose.staging.yml exec app python -m headbop.manage projects adopt ID_DO_PROJETO alice
-```
+Se houver SQLite/volume persistente existente, pare os escritores e faça backup.
+A migration SQL cria estrutura vazia; **não importa contas automaticamente**.
+Use `python scripts/migrate_sqlite_auth.py /caminho/security.sqlite3` com
+`SUPABASE_DB_URL` no ambiente e destino sem identidades. O script preserva IDs,
+hashes e sessões, sem mover os arquivos `.owner`. Recusa bancos já comerciais
+para não zerar franquias por uma migração incompleta. Os hashes antigos de rede
+não se tornam HMAC retroativamente; novas identidades usam a chave configurada.
 
-O comando não transfere projetos já pertencentes a outra pessoa. Esse procedimento
-é destinado a contas nomeadas já existentes. Para continuar no estúdio livre,
-importe o XML salvo. XML v1/v2 cria um novo projeto pertencente à sessão atual; arquivos XML
-não podem escolher o proprietário. Projetos e mídias continuam temporários, com
-retenção configurada por TTL. Os usuários devem exportar MP4/XML antes da expiração.
+Se o Render atual usa `/tmp`, o deploy pode perder mídia e o SQLite anterior.
+Planeje a transição e peça que projetos sejam exportados antes da manutenção.
+Projetos sem dono continuam exigindo adoção offline via CLI; XML importado sempre
+pertence à sessão atual. Nunca atribua automaticamente todos os projetos a um dono.
 
-## Limites e isolamento
+## Reinício, falhas e retenção
 
-O Compose executa a aplicação sem root, com filesystem somente leitura, sem
-capabilities, sem novos privilégios e com limites de 2 CPUs, 4 GiB de RAM e 128
-processos. `/data` é persistente; `/tmp` tem limite de 512 MiB. A porta 8000 não é
-publicada. Caddy termina TLS, sobrescreve cabeçalhos de endereço do cliente e limita
-o corpo e o tempo de leitura. `--forwarded-allow-ips=*` só é apropriado nessa rede
-privada: não publique a porta do backend nem conecte containers não confiáveis à rede.
-Se houver CDN/proxy adicional, configure e teste explicitamente sua cadeia de confiança;
-não aceite `X-Forwarded-For` arbitrário vindo da internet.
+Licenças, pedidos, eventos, sessões e franquias persistem no Supabase. Mídias continuam
+locais: no disco efêmero podem sumir em restart/deploy; no disco persistente expiram
+pelo TTL configurado (24h sem atualização, limpeza a cada cinco minutos). O histórico
+de compra não representa backup de projetos. Arquivos e processos em andamento têm
+limites; erros e cancelamento removem saída incompleta e liberam fila/reservas.
 
-| Variável | Padrão da aplicação | Função |
-| --- | --- | --- |
-| `HEADBOP_ENV` | `production` | Requer origem HTTPS; `development` é explícito |
-| `HEADBOP_PUBLIC_ORIGIN` | obrigatório em produção | Origem canônica, sem caminho |
-| `HEADBOP_TTL_HOURS` | `24` | Retenção de projetos |
-| `HEADBOP_MAX_PROJECTS` | `50` | Limite global; Compose usa 30 |
-| `HEADBOP_USER_MAX_PROJECTS` | `10` | Projetos por conta ou rede de convidados |
-| `HEADBOP_MAX_STORAGE_MIB` | `2048` | Disco global, com reservas concorrentes |
-| `HEADBOP_USER_STORAGE_MIB` | `256` | Disco por conta ou rede de convidados |
-| `HEADBOP_RENDER_TIMEOUT_SECONDS` | `300` | Prazo total do job; máximo 1800 s |
-| `HEADBOP_MAX_VIDEO_MIB` | `64` | Limite de saída por vídeo |
+Após interrupção, jobs locais ficam em erro e podem ser reenviados. Reservas comerciais
+órfãs expiram sem consumo; a franquia pode ficar temporariamente reservada até o prazo
+máximo da fila. Eventos Cakto já aceitos são retomados automaticamente. Eventos que
+não chegaram enquanto o Render estava suspenso dependem do reenvio/histórico Cakto.
 
-A admissão reserva espaço antes de uploads/importação e renderização. Sessões de
-convidados do mesmo IPv4 ou prefixo IPv6 /64 compartilham cotas, mesmo após limpar
-cookies. O banco guarda um hash do escopo de rede, sem expor outros convidados.
-Em redes compartilhadas, os visitantes dividem esse orçamento; isso não permite
-acessar os projetos uns dos outros. A consulta de proprietários e a reserva são
-serializadas, incluindo sessões criadas durante uma requisição concorrente.
+Não aumente workers nem réplicas: arquivos, filas e reservas técnicas são locais.
+Escalar requer fila/worker compartilhado e armazenamento de mídia planejado, sem
+remover os limites atuais. Premium continua sujeito à capacidade.
 
-A criação de convidados é limitada a 10 por hora por rede e 100 em cinco minutos
-globalmente. Uma sessão já válida pode reabrir o estúdio sem consumir esse limite.
-Análises são limitadas a 60 por hora e renders a 30 por hora por rede de convidados,
-além dos limites de conta e IP atual. Há até duas análises e dois jobs de render
-admitidos globalmente, com uma vaga de cada tipo por rede. Limites persistem em
-SQLite entre reinícios. O supervisor executa renderização em processo separado,
-encerra também descendentes, remove saída incompleta e libera a fila em falhas ou
-timeout. A interface usa um prazo finito que inclui a espera por outro job na fila.
-Jobs interrompidos por reinício são recuperados como erro e podem ser
-reenviados. O progresso chega a 100% somente após a validação do MP4 final.
+## Validação antes da abertura
 
-Esses limites reduzem abuso por sessões e requisições; não substituem proteção
-contra DDoS na infraestrutura. Meça carga com a resolução/duração reais antes de
-definir capacidade e limites de uso. Monitore disco do volume, memória, latência,
-429, falhas de renderização e disponibilidade. Não registre mídia, senhas ou cookies.
+- Aplicar migration, testar papel restrito/RLS, backup/restore e reconexão.
+- Dois previews reais, terceiro bloqueado, falha/cancelamento sem consumo.
+- MP4 completo/XML bloqueados por HTTP direto sem licença, inclusive Range/inline.
+- Compra legítima, webhook repetido, pendência, recusa, reembolso e chargeback.
+- E-mail/pedido/código, expiração, tentativas e recuperação em novo navegador.
+- Reinício sem reset de licença/franquia; ausência de mídia tratada corretamente.
+- Browser mobile/desktop, teclado e testes reais Safari/iOS/Firefox adicionais.
+- Spoofing de proxy, carga, memória/disco, alertas, disponibilidade e políticas.
 
-## Validação e operação
-
-```bash
-ruff check .
-python -m pytest -q
-python scripts/browser_smoke.py
-python scripts/i18n_browser_test.py
-python scripts/brush_browser_test.py
-python scripts/staging_smoke.py --image headbop-ai:public-studio
-```
-
-O relatório [PUBLIC_STUDIO_VALIDATION.md](PUBLIC_STUDIO_VALIDATION.md) registra as
-validações desta alteração. [PR3_FIXES_VALIDATION.md](PR3_FIXES_VALIDATION.md) mantém
-o histórico das correções anteriores. Testes locais de HTTPS não comprovam DNS,
-emissão/renovação ACME ou firewall do servidor público. Antes de liberar o domínio:
-
-- Verifique certificado público, renovação, redirecionamento HTTP→HTTPS e acesso
-  externo negado à porta 8000.
-- Teste backup/restauração, alertas e capacidade no host real.
-- Valide Safari/iOS e Firefox reais, além do Chromium automatizado.
-- Publique termos, política de privacidade/retenção, canal de suporte e orientações
-  sobre direitos de imagem e áudio adequados à operação.
-- Faça análise atualizada de dependências e da imagem de distribuição e registre
-  eventuais CVEs aceitas ou corrigidas.
-
-Para atualizar, preserve uma referência à imagem anterior e um backup do volume,
-pare o serviço, faça backup, construa a nova imagem e execute o smoke autenticado.
-Em rollback que anteceda o modelo de contas, **não exponha a aplicação antiga**:
-ela não aplica autorização por usuário. Restaure a versão e o backup em acesso
-restrito e confirme os testes antes de reabrir.
+Comandos reproduzíveis e evidências ficam em [PRODUCTION_REPORT.md](PRODUCTION_REPORT.md).
+A interface comercial nova tem português e inglês; outros idiomas mantêm o editor
+existente e usam inglês nas mensagens comerciais novas. Revise traduções antes de
+campanhas internacionais. Páginas comerciais/jurídicas são em português.

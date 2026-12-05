@@ -1,0 +1,17 @@
+# Headbop development contract
+
+- Use one Uvicorn worker and one local media instance. Preserve v1/v2 XML import/export, smart brush, manual controls and `/api/health`.
+- Read `docs/ARCHITECTURE.md`, `docs/PRODUCTION.md` and `docs/COMMERCE.md` before changing commercial flows.
+- Production always requires Supabase Postgres and a stable privacy key. Never add a production mock payment, client entitlement flag or SQLite fallback.
+- Every full MP4 route (including inline/range requests) and XML export requires a current backend license. Preview files are separate, short and watermarked.
+- Reserve free usage atomically before scheduling. Charge only after validated output and persistence. Errors/cancellation release the reservation; abandoned reservations expire without charge.
+- Authenticate Cakto on the raw request body before parsing. Persist only minimal inbox metadata, then reconcile using the official read-only order API. Never log tokens, full payment payloads or email codes.
+- Supabase runtime uses `headbop_server`, private schema, TLS verification and forced RLS. Migration owner credentials do not belong in the app.
+- Session/project ownership cannot come from JSON or XML. Returning purchase access grants a license to the verified current identity; it does not transfer somebody else's projects.
+- Do not trust arbitrary forwarded headers. Keep `--no-proxy-headers`, configure exact ingress networks and test spoofed chains.
+- Python dependencies: `requirements.lock` for checks, `requirements-runtime.lock` for Docker. Keep both synchronized with `pyproject.toml` and audit the runtime lock.
+- Checks: `ruff check .`, `pytest -q`, the three existing browser scripts and `scripts/commerce_browser_test.py`. Run DB integration tests with `HEADBOP_TEST_DB_URL` pointing at a disposable migrated database. They delete application tables in that database.
+- Run the container commercial smoke after Docker changes. Never target a real Supabase project with test cleanup.
+- Browser assertions must cover keyboard focus, closing the payment dialog, mobile overflow and preserved projects. Never disable backend authorization to fix a UI test.
+- New commercial text is currently Portuguese/English; the existing editor keeps all eight locales. Do not imply additional output formats or fabricated testimonials.
+- Update the production report with actual evidence and external blockers. A passing local suite does not validate Cakto credentials, SMTP deliverability, Render ingress, capacity or legal details.

@@ -199,7 +199,7 @@ class AuthStore:
         token, csrf, user_id = secrets.token_urlsafe(32), secrets.token_urlsafe(32), uuid4().hex
         now = self.clock()
         username = "guest-" + user_id
-        scope = hashlib.sha256(("guest-scope:" + peer).encode("utf-8")).hexdigest()
+        scope = self.private_hash("guest-scope:" + peer)
         expires_at = now + self.session_ttl_seconds
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
@@ -338,6 +338,13 @@ class AuthStore:
             db.execute("DELETE FROM sessions WHERE user_id=?", (row["id"],))
             db.commit()
 
+    @staticmethod
+    def private_hash(value: str) -> str:
+        key = os.getenv("HEADBOP_PRIVACY_KEY", "")
+        if key:
+            return hmac.new(key.encode(), value.encode(), hashlib.sha256).hexdigest()
+        return hashlib.sha256(value.encode()).hexdigest()
+
     def consume_rate(self, key: str, limit: int, window_seconds: float) -> int:
         """Consume one attempt atomically; return 0 or bounded Retry-After.
 
@@ -350,7 +357,7 @@ class AuthStore:
         if type(limit) is not int or limit < 1 or not math.isfinite(window_seconds) or window_seconds <= 0:
             raise ValueError("Invalid rate policy")
         now = self.clock()
-        bucket = hashlib.sha256(key.encode("utf-8")).hexdigest()
+        bucket = self.private_hash(key)
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
             try:

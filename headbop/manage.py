@@ -14,7 +14,8 @@ from pathlib import Path
 import sys
 import warnings
 
-from .auth import AuthBusyError, AuthStore
+from .auth import AuthBusyError
+from .database import auth_store, SupabaseAuthStore
 from .store import Store
 
 
@@ -36,7 +37,9 @@ def main(argv=None) -> int:
     adopt.add_argument("username")
     args = parser.parse_args(argv)
     try:
-        store = AuthStore(args.data_dir / "security.sqlite3")
+        store = auth_store(args.data_dir / "security.sqlite3")
+        if isinstance(store, SupabaseAuthStore):
+            store.open()
         if args.group == "projects":
             user = store.get_user(args.username)
             if user is None or user["disabled"]:

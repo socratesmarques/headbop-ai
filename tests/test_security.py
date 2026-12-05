@@ -236,6 +236,10 @@ def test_production_rejects_missing_or_invalid_public_origin(tmp_path, monkeypat
 def test_production_cookie_secure_and_origin_host_enforced(tmp_path, monkeypatch):
     monkeypatch.setenv("HEADBOP_ENV", "production")
     monkeypatch.setenv("HEADBOP_PUBLIC_ORIGIN", "https://headbop.example")
+    # This unit test isolates HTTP cookie/origin policy; production persistence
+    # startup is exercised separately against the real Postgres role.
+    from headbop.commerce import CommerceConfig
+    monkeypatch.setattr(CommerceConfig, "validate", lambda *args: None)
     app = create_app(tmp_path / "data")
     app.state.auth.create_user("alice", PASSWORD)
     with TestClient(app, base_url="https://headbop.example") as client:

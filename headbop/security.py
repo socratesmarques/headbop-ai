@@ -38,19 +38,25 @@ class SecurityConfig:
     origin: str
     render_timeout: float
     video_bytes: int
+    trusted_proxies: tuple = ()
 
     @classmethod
     def from_env(cls):
         return cls(os.getenv("HEADBOP_ENV", "production"),
-                   os.getenv("HEADBOP_PUBLIC_ORIGIN", "").rstrip("/"),
+                   os.getenv("HEADBOP_PUBLIC_ORIGIN", os.getenv("RENDER_EXTERNAL_URL", "")).rstrip("/"),
                    float(os.getenv("HEADBOP_RENDER_TIMEOUT_SECONDS", "300")),
-                   int(os.getenv("HEADBOP_MAX_VIDEO_MIB", "64")) * 1024 * 1024)
+                   int(os.getenv("HEADBOP_MAX_VIDEO_MIB", "64")) * 1024 * 1024,
+                   tuple(value.strip() for value in os.getenv("HEADBOP_TRUSTED_PROXIES", "").split(",") if value.strip()))
 
     @property
     def secure_cookie(self):
         return self.environment == "production" or self.origin.startswith("https://")
 
     def validate(self):
+        for cidr in self.trusted_proxies:
+            ipaddress.ip_network(cidr, strict=False)
+            if cidr in {"0.0.0.0/0", "::/0"}:
+                raise ValueError("Trust only verified ingress networks, never all clients")
         if self.environment not in {"production", "development"}:
             raise ValueError("HEADBOP_ENV must be production or development")
         if self.environment == "production" and not self.origin:
@@ -67,6 +73,32 @@ class SecurityConfig:
             raise ValueError("Render timeout must be positive and at most 1800 seconds")
         if not 1 <= self.video_bytes <= 1024 * 1024 * 1024:
             raise ValueError("Video limit must be between 1 byte and 1 GiB")
+
+    def client_peer(self, request):
+        peer = request.client.host if request.client else "unknown"
+        trusted = [ipaddress.ip_network(value, strict=False) for value in self.trusted_proxies]
+        def is_trusted(value):
+            try:
+                address = ipaddress.ip_address(value)
+                return any(address in network for network in trusted)
+            except ValueError:
+                return False
+        if not is_trusted(peer):
+            return network_scope(peer)
+        forwarded = request.headers.get("x-forwarded-for", "")
+        if len(forwarded) > 2048:
+            fail(400, "invalid_request")
+        hops = [hop.strip() for hop in forwarded.split(",") if hop.strip()]
+        if len(hops) > 32:
+            fail(400, "invalid_request")
+        # Right-to-left: attacker-controlled leftmost entries are never preferred.
+        while hops and is_trusted(peer):
+            peer = hops.pop()
+            try:
+                ipaddress.ip_address(peer)
+            except ValueError:
+                fail(400, "invalid_request")
+        return network_scope(peer)
 
     def request_origin(self, request):
         origin = f"{request.url.scheme}://{request.url.netloc}"

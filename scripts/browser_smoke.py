@@ -120,6 +120,7 @@ def enter_studio(page):
 
 def paint_head(page, *, touch_context=None):
     from brush_browser_test import draw_stroke
+    page.locator("#paint-region").click()
     expect(page.locator("#brush-panel")).to_be_visible()
     expect(page.locator("#render-button")).to_be_disabled()
     expect(page.locator("#brush-smart")).to_be_checked()
@@ -327,7 +328,7 @@ def main():
                         page.locator("#image-file").set_input_files(image)
                         page.locator("#audio-file").set_input_files(audio)
                         page.locator("#analyze-button").click()
-                        paint_head(page)  # Analysis stops for explicit movement selection.
+                        paint_head(page)  # Optional selection remains available after automatic setup.
                         page.screenshot(path=str(RESULTS / "desktop-painted.png"), full_page=True)
                         ready(page)
                         expect(page.locator('[data-motion="auto"]')).to_have_attribute(
@@ -356,7 +357,8 @@ def main():
                         page.locator("#engine").select_option("legacy")
                         expect(page.locator("#engine")).to_have_value("legacy")
                         page.locator("#engine").select_option("v2")
-                        page.locator('[data-motion="hard"]').click()
+                        with page.expect_response(lambda response: "/preset?motion=hard" in response.url):
+                            page.locator('[data-motion="hard"]').click()
                         page.locator("#bpm").fill("110")
                         page.locator("#intensity").fill("1.25")
                         for control, value in (("fps", "30"), ("resolution", "720"),

@@ -15,6 +15,13 @@
   <script src="/static/i18n.js" defer></script>
   <script src="/static/auth.js" defer></script>
   <script src="/static/brush.js" defer></script>
+  <link rel="stylesheet" href="/static/product.css">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="canonical" href="https://headbop-ai.onrender.com/">
+  <meta property="og:url" content="https://headbop-ai.onrender.com/">
+  <meta property="og:image" content="https://headbop-ai.onrender.com/static/social.png">
+  <meta property="og:locale" content="pt_BR">
+  <script src="/static/commerce.js" defer></script>
   <script src="/static/app.js" defer></script>
 </head>
 <body class="page-home">
@@ -70,10 +77,22 @@
       <article><span class="how-number">03</span><div class="how-icon" aria-hidden="true">▷</div><h3 data-i18n="home.step3Title">Dê play na sua ideia.</h3><p data-i18n="home.step3Text">Ajuste o ritmo, confira o resultado e baixe o MP4. Salve o projeto para continuar depois.</p></article>
     </div></section>
     <section class="home-open"><div><span class="open-symbol" aria-hidden="true">{ }</span><h2 data-i18n="home.openTitle">Criatividade livre. Código também.</h2><p data-i18n="home.openText">Headbop AI é um projeto open source. Use, explore como funciona e ajude a construir o próximo movimento.</p></div><a class="home-button home-button-light" href="https://github.com/socratesmarques/headbop-ai" target="_blank" rel="noopener noreferrer"><span data-i18n="home.github">Ver projeto no GitHub</span><svg class="ui-arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a></section>
+
+    <section class="commercial-section" aria-labelledby="commercial-title">
+      <div><p class="home-eyebrow" data-i18n="commerce.onePayment">UMA COMPRA. SUAS PRÓXIMAS CRIAÇÕES.</p><h2 id="commercial-title" data-i18n="commerce.title">Sua animação, pronta para baixar.</h2><p data-i18n="commerce.offer">Experimente dois previews gratuitos. Libere os arquivos completos por R$ 15, em pagamento único.</p></div>
+      <button class="home-button" type="button" data-purchase data-i18n="commerce.buy">Liberar download completo →</button>
+    </section>
+    <section class="faq-section" aria-labelledby="faq-title"><h2 id="faq-title" data-i18n="commerce.faq">Antes do primeiro play.</h2>
+      <details><summary data-i18n="commerce.faq1">Preciso criar uma conta?</summary><p data-i18n="commerce.answer1">Não. Entre no estúdio, envie uma imagem e um áudio e gere até dois previews. Só os previews concluídos consomem a franquia.</p></details>
+      <details><summary data-i18n="commerce.faq2">O que a compra libera?</summary><p data-i18n="commerce.answer2">MP4 completo, projeto editável em XML Headbop e previews sem limitação comercial. Permanecem os limites de até 30 segundos, 20 MiB por arquivo e capacidade do servidor.</p></details>
+      <details><summary data-i18n="commerce.faq3">Como recupero meu acesso?</summary><p data-i18n="commerce.answer3">Use o e-mail da compra e o número do pedido. Enviaremos um código ao seu e-mail para verificar sua identidade.</p></details>
+      <details><summary data-i18n="commerce.faq4">Meus arquivos ficam guardados?</summary><p data-i18n="commerce.answer4">Os projetos são temporários e podem ser removidos em reinícios ou após o prazo de retenção. Baixe o XML para guardar seu trabalho. A licença permanece vinculada à compra.</p></details>
+    </section>
+    <nav class="legal-links" aria-label="Informações comerciais"><a href="/terms" data-i18n="commerce.terms">Termos de uso</a><a href="/privacy" data-i18n="commerce.privacy">Privacidade</a><a href="/support" data-i18n="commerce.support">Suporte e reembolsos</a></nav>
     <footer class="home-footer"><a class="brand" href="#home">headbop<span class="brand-ai">AI</span></a><span data-i18n="home.footer">Feito para transformar ritmo em movimento.</span><a href="https://github.com/socratesmarques/headbop-ai" target="_blank" rel="noopener noreferrer">GitHub <svg class="ui-arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a></footer>
   </main>
   <section id="account-panel" class="account-panel" hidden>
-    <div class="account-heading"><p id="account-user" data-i18n="guest.workspace">Seu espaço de criação</p><p class="workspace-privacy" data-i18n="guest.note">Projetos temporários neste navegador. Salve o XML para guardar ou abrir em outro dispositivo.</p></div>
+    <div class="access-strip"><span id="preview-allowance" role="status" aria-live="polite" data-i18n="commerce.checking">Consultando seu acesso…</span><button id="access-button" class="text-button" type="button" data-i18n="commerce.access">Já comprei. Acessar</button></div><div class="account-heading"><p id="account-user" data-i18n="guest.workspace">Seu espaço de criação</p><p class="workspace-privacy" data-i18n="guest.note">Projetos temporários neste navegador. Salve o XML para guardar ou abrir em outro dispositivo.</p></div>
     <form id="project-history-form" class="project-history-form"><label for="project-history" data-i18n="guest.history">Seus projetos recentes</label><select id="project-history" disabled></select><button id="open-project-button" class="button button-quiet" type="submit" disabled data-i18n="auth.openProject">Abrir projeto</button></form>
     <p id="account-notice" class="auth-notice" role="status" aria-live="polite" hidden></p>
   </section>
@@ -103,11 +122,11 @@
             <div id="segmentation-info" class="segmentation-info" hidden><p id="segmentation-message"></p><button id="select-region" class="text-button" type="button" data-i18n="brush.rectangle">Recorte por retângulo (opcional)</button></div>
             <div class="control-label motion-label">Estilo da batida</div>
             <div class="motion-options" role="group" aria-label="Estilo de movimento"><button class="motion-option active" type="button" data-motion="auto" aria-pressed="true"><span class="motion-glyph" aria-hidden="true">✦</span><strong>Auto</strong><small>No ritmo</small></button><button class="motion-option" type="button" data-motion="smooth" aria-pressed="false"><span class="motion-glyph" aria-hidden="true">∿</span><strong>Smooth</strong><small>Fluido</small></button><button class="motion-option" type="button" data-motion="hard" aria-pressed="false"><span class="motion-glyph" aria-hidden="true">ϟ</span><strong>Hard</strong><small>Marcado</small></button><button class="motion-option" type="button" data-motion="velocity" aria-pressed="false"><span class="motion-glyph" aria-hidden="true">»</span><strong>Velocity</strong><small>Impulso</small></button></div>
-            <div class="tempo-row"><label for="bpm">Tempo <span>BPM</span></label><div class="number-control"><button id="bpm-down" type="button" aria-label="Diminuir BPM">−</button><input id="bpm" type="number" min="40" max="240" step="0.1" value="120" inputmode="decimal"><button id="bpm-up" type="button" aria-label="Aumentar BPM">+</button></div></div>
+            <details id="advanced-settings" class="advanced-settings"><summary data-i18n="commerce.advanced">Configurações avançadas</summary><div class="tempo-row"><label for="bpm">Tempo <span>BPM</span></label><div class="number-control"><button id="bpm-down" type="button" aria-label="Diminuir BPM">−</button><input id="bpm" type="number" min="40" max="240" step="0.1" value="120" inputmode="decimal"><button id="bpm-up" type="button" aria-label="Aumentar BPM">+</button></div></div>
             <div class="range-heading"><label for="intensity">Intensidade</label><output id="intensity-value" for="intensity">100%</output></div><input id="intensity" class="range" type="range" min="0" max="2" value="1" step="0.05"><div class="range-labels"><span>Sutil</span><span>Enérgico</span></div>
             <div class="engine-row"><label for="engine">Motor de animação</label><select id="engine"><option value="v2">Headbop 2.0</option><option value="legacy">Original (legado)</option></select></div>
             <p id="engine-note" class="small-note">O modo Auto acompanha a energia e os ataques da música.</p>
-            <details id="advanced-settings" class="advanced-settings"><summary>Ajustes opcionais <span aria-hidden="true">+</span></summary><fieldset id="v2-controls"><legend class="sr-only">Ajustes do Headbop 2.0</legend>
+            <fieldset id="v2-controls"><legend class="sr-only">Ajustes do Headbop 2.0</legend>
               <div class="settings-grid"><label for="fps">Quadros por segundo<select id="fps"><option value="24">24 FPS</option><option value="30">30 FPS</option><option value="60">60 FPS</option></select></label><label for="resolution">Resolução<select id="resolution"><option value="640">640 px · leve</option><option value="720">720 · HD</option><option value="1080">1080 · Full HD</option></select></label></div>
               <label class="select-label" for="aspect">Formato<select id="aspect"><option value="source">Original da imagem</option><option value="square">Quadrado · 1:1</option><option value="vertical">Vertical · 9:16</option></select></label>
               <p class="small-note">HD e Full HD; a imagem cabe inteira no formato escolhido.</p>
@@ -146,11 +165,11 @@
             <div id="stage-empty" class="stage-empty"><div class="empty-art" aria-hidden="true"><div class="orbit orbit-1"></div><div class="orbit orbit-2"></div><div class="record"><span></span></div><span class="floating-note note-one">♪</span><span class="floating-note note-two">♫</span></div><h3>Todo movimento começa<br>com uma boa batida.</h3><p>Adicione uma imagem e um trecho de música<br>para encontrar o seu ritmo.</p><span class="empty-tag">SEUS ARQUIVOS. SUA CRIAÇÃO.</span></div>
             <canvas id="image-canvas" tabindex="0" aria-describedby="brush-instruction" hidden aria-label="Imagem do projeto. Ao selecionar área, arraste sobre a cabeça ou personagem."></canvas>
             <video id="preview-video" controls playsinline preload="metadata" hidden aria-label="Vídeo renderizado com áudio"></video>
-            <div id="render-overlay" class="render-overlay" hidden role="status" aria-live="polite" aria-atomic="true"><span class="spinner" aria-hidden="true"></span><strong id="render-label">Preparando seu movimento…</strong><div id="render-progress-track" class="render-progress-track indeterminate" role="progressbar" aria-label="Progresso da operação" aria-valuemin="0" aria-valuemax="100"><span id="render-progress-fill"></span></div><span id="render-progress-detail">Processando…</span><span>O preview será o mesmo arquivo da exportação.</span></div>
+            <div id="render-overlay" class="render-overlay" hidden role="status" aria-live="polite" aria-atomic="true"><span class="spinner" aria-hidden="true"></span><button id="cancel-render" type="button" class="button button-quiet" hidden data-i18n="commerce.cancel">Cancelar renderização</button><strong id="render-label">Preparando seu movimento…</strong><div id="render-progress-track" class="render-progress-track indeterminate" role="progressbar" aria-label="Progresso da operação" aria-valuemin="0" aria-valuemax="100"><span id="render-progress-fill"></span></div><span id="render-progress-detail">Processando…</span><span>Preview gratuito: até 6 segundos, com identificação Headbop.</span></div>
           </div>
           <div id="selection-toolbar" class="selection-toolbar" hidden><p id="selection-instruction">Arraste para envolver a cabeça ou personagem.<span> Inclua uma pequena margem de fundo.</span></p><div><button id="cancel-selection" class="button button-quiet" type="button">Cancelar</button><button id="apply-selection" class="button button-primary" type="button" disabled>Aplicar recorte</button></div></div>
           <p id="inspection-note" class="inspection-note" hidden></p>
-          <div class="preview-footer"><span><span class="tiny-dot"></span> <span id="preview-caption">Preview fiel ao MP4 exportado</span></span><span><span id="output-label">24 FPS</span> <span class="footer-separator">/</span> MP4</span></div>
+          <div class="preview-footer"><span><span class="tiny-dot"></span> <span id="preview-caption">Confira o movimento antes de exportar</span></span><span><span id="output-label">24 FPS</span> <span class="footer-separator">/</span> MP4</span></div>
         </div>
 
         <div class="beat-panel panel" aria-label="Análise musical"><div class="beat-heading"><div><span class="micro-label">MAPA DO RITMO</span><p id="beat-summary">A sua música define o movimento.</p></div><div class="beat-stat"><strong id="detected-bpm">—</strong><span>BPM DETECTADO</span></div><div class="beat-stat"><strong id="beat-count">—</strong><span>BATIDAS</span></div></div><canvas id="beat-canvas" height="64" aria-label="Energia, batidas, ataques e posição de reprodução"></canvas><label class="sr-only" for="timeline-seek">Posição de reprodução em segundos</label><input id="timeline-seek" class="timeline-seek" type="range" min="0" max="1" value="0" step="0.01" disabled><div class="timeline-labels"><output id="playhead-label" for="timeline-seek">00:00.0</output><span class="timeline-legend"><i class="energy-key"></i>Energia <i class="beat-key"></i>Batidas <i class="onset-key"></i>Ataques</span><span id="duration-label">—</span></div><p id="timeline-hint" class="small-note">Depois do render, arraste a linha do tempo para explorar o vídeo.</p></div>
@@ -162,5 +181,26 @@
     </div>
     <footer class="site-footer"><span>HEADBOP AI <span class="footer-separator">/</span> OPEN SOURCE</span><span>Feito para transformar ritmo em movimento.</span></footer>
   </main>
+
+  <dialog id="purchase-dialog" aria-labelledby="purchase-title" aria-describedby="purchase-description">
+    <div class="purchase-card">
+      <div class="purchase-top"><span class="purchase-brand">Headbop</span><button id="purchase-close" type="button" aria-label="Fechar" data-i18n-aria="commerce.close">×</button></div>
+      <h2 id="purchase-title" data-i18n="commerce.title">Sua animação, pronta para baixar.</h2>
+      <p id="purchase-description" data-i18n="commerce.subtitle">Leve o arquivo completo para o seu projeto.</p>
+      <div class="purchase-price"><div><span>R$</span> <strong>15</strong></div><p data-i18n="commerce.lifetime">Pagamento único. Acesso vitalício.</p></div>
+      <ul class="purchase-benefits"><li data-i18n="commerce.benefit1">Vídeo completo, sem cortes.</li><li data-i18n="commerce.benefit2">Exportação MP4 em alta qualidade.</li><li data-i18n="commerce.benefit3">Exportação do projeto editável em XML.</li><li data-i18n="commerce.benefit4">Downloads e previews sem limitação comercial.</li></ul>
+      <div class="purchase-access"><h3 data-i18n="commerce.after">Acesso após a compra</h3><p data-i18n="commerce.instructions">Use o e-mail da compra e o número do pedido para entrar.</p></div>
+      <button id="purchase-checkout" class="purchase-cta" type="button" data-i18n="commerce.buy" disabled>Liberar download completo →</button>
+      <p class="purchase-provider" data-i18n="commerce.provider">Pix ou cartão · Pagamento pela Cakto</p>
+      <p id="purchase-unavailable" class="small-note" data-i18n="error.payments_unavailable">As compras ainda não estão disponíveis. Seu projeto permanece aberto.</p>
+      <button id="purchase-recover" type="button" class="purchase-recover" data-i18n="commerce.access">Já comprei. Acessar</button>
+      <section id="recovery-panel" hidden>
+        <form id="recovery-form"><label for="recovery-email" data-i18n="commerce.email">E-mail da compra</label><input id="recovery-email" type="email" autocomplete="email" maxlength="254" required><label for="recovery-order" data-i18n="commerce.order">Número do pedido</label><input id="recovery-order" autocomplete="off" maxlength="80" pattern="[A-Za-z0-9_-]+" required><button id="recover-submit" type="submit" class="button button-secondary" data-i18n="commerce.sendCode">Enviar código ao meu e-mail</button></form>
+        <form id="verification-form" hidden><label for="recovery-code" data-i18n="commerce.code">Código de 8 dígitos</label><input id="recovery-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{8}" maxlength="8" required><button id="verify-submit" type="submit" class="button button-primary" data-i18n="commerce.verify">Confirmar acesso</button></form>
+      </section>
+      <p id="purchase-message" role="status" aria-live="polite" hidden></p>
+      <p class="purchase-limits" data-i18n="commerce.limits">Até 30 s por projeto. Limites técnicos de upload, fila e armazenamento continuam valendo.</p>
+    </div>
+  </dialog>
 </body>
 </html>

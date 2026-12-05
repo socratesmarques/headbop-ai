@@ -1,1 +1,4 @@
-"""Headbop AI: local audio-driven animation."""
+"""Headbop application package."""
+import cv2
+
+cv2.setNumThreads(1)
