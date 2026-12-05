@@ -18,3 +18,5 @@
 - Landing sample media is licensed separately; preserve `docs/ASSET_CREDITS.md` and its visible photo credit. Use the real renderer for demo output; do not simulate playback time.
 - Operator preflight must stay opt-in, bounded and separate from entitlement. Never log provider payloads. A real diagnostic email needs explicit authorization and a durable at-most-once reservation; never retry an ambiguous result automatically.
 - Current checkout total is R$ 15.99 (R$ 15.00 base + R$ 0.99 buyer service fee). Verify official order baseAmount/amount and persist the total; never blindly change the Cakto product base to the advertised total.
+
+- Render scheduling: one active plus at most three waiting; server-derived premium priority, aging after two render budgets. Recheck paid quality and full render entitlement when dequeuing. Keep request/reservation budgets synchronized.

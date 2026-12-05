@@ -100,3 +100,14 @@ O diagnóstico opcional `HEADBOP_COMMERCE_PREFLIGHT=1` verifica as conexões no 
 servidor, com vendas ainda desativadas. Um e-mail real exige configuração explícita
 e autorização; a tentativa não se repete após restart. Veja os estados de resultado
 e o procedimento completo em [produção](docs/PRODUCTION.md#diagnóstico-das-credenciais-sem-abrir-vendas).
+
+## Fila e qualidade premium
+
+Uma renderização por vez e até três aguardando, sujeitas às cotas de disco e
+à restrição de uma tarefa por identidade/grupo de convidados. Premium recebe
+prioridade entre tarefas aguardando; um render em andamento não é interrompido.
+Após esperar dois orçamentos de render, tarefas antigas têm precedência para
+evitar espera indefinida. O prazo de reserva/cliente inclui a espera limitada.
+Cancelamentos e falhas não consomem previews. Full HD (1080) e 60 FPS exigem
+licença atual ao editar, importar XML e iniciar/executar o render; 24/30 FPS e
+640/720 permanecem selecionáveis. Previews gratuitos continuam em 640 px/24 FPS.

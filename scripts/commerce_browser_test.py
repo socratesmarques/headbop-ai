@@ -110,6 +110,13 @@ def main():
                     expect(page.locator("#render-button")).to_be_enabled(timeout=120000)
                     expect(page.locator("#brush-panel")).to_be_hidden()
                     expect(page.locator("#advanced-settings")).not_to_have_attribute("open", "")
+                    page.locator('#advanced-settings > summary').click()
+                    for control, value, fallback_value in [('fps', '60', '30'), ('resolution', '1080', '720')]:
+                        page.locator('#' + control).select_option(value)
+                        expect(page.locator('#purchase-dialog')).to_be_visible()
+                        expect(page.locator('#' + control)).to_have_value(fallback_value)
+                        page.locator('#purchase-close').click()
+                    page.locator('#advanced-settings > summary').click()
                     page.locator("#render-button").click()
                     expect(page.locator("#preview-state")).to_have_text(
                         "PRONTO PARA DAR PLAY", timeout=120000

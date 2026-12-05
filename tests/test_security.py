@@ -337,7 +337,7 @@ def test_render_queue_is_fair_and_progress_waits_for_encoder_finalization(anonym
         assert started.wait(5)
         status = anonymous.get(prefix + "/render").json()
         assert status["status"] == "rendering" and status["progress"] == 50
-        assert status["timeout_seconds"] == 630
+        assert status["timeout_seconds"] == 1830
         denied = anonymous.post(f"/api/projects/{second}/render")
         assert denied.status_code == 429
         # Reuse the running application without entering its lifespan twice.
@@ -347,7 +347,7 @@ def test_render_queue_is_fair_and_progress_waits_for_encoder_finalization(anonym
             login(other, "bob")
             queued = other.post(f"/api/projects/{bob_project}/render")
             assert queued.status_code == 202, queued.text
-            assert queued.json()["timeout_seconds"] == 630
+            assert queued.json()["timeout_seconds"] == 1830
             status = other.get(f"/api/projects/{bob_project}/render").json()
             assert status["status"] == "queued" and status["progress"] == 0
             assert status["timeout_seconds"] == queued.json()["timeout_seconds"]
@@ -455,7 +455,7 @@ def test_render_budget_tracks_server_configuration_for_ready_and_pending_project
     project_id, path = project_for(app)
     login(anonymous)
     prefix = f"/api/projects/{project_id}"
-    assert anonymous.get(prefix + "/render").json()["timeout_seconds"] == 1830
+    assert anonymous.get(prefix + "/render").json()["timeout_seconds"] == 5430
     # Reopening an already validated output must carry the same client contract.
     project = app.state.store.read(project_id)
     (path / "video.mp4").write_bytes(b"previously-validated-output")
@@ -463,5 +463,37 @@ def test_render_budget_tracks_server_configuration_for_ready_and_pending_project
     app.state.store.write(project)
     response = anonymous.post(prefix + "/render")
     assert response.status_code == 202
-    assert response.json()["timeout_seconds"] == 1830
+    assert response.json()["timeout_seconds"] == 5430
     assert response.json()["progress"] == 100
+
+
+def test_render_queue_is_bounded_and_keeps_one_worker(anonymous, monkeypatch):
+    import threading
+    started, release = threading.Event(), threading.Event()
+    calls = []
+    def controlled(path, **kwargs):
+        calls.append(path.name)
+        started.set()
+        assert release.wait(10)
+        raise RuntimeError('test failure releases reservations')
+    monkeypatch.setattr('headbop.main.run_render_job', controlled)
+    clients = []
+    try:
+        for index in range(5):
+            username = f'queue-user-{index}'
+            anonymous.app.state.auth.create_user(username, PASSWORD)
+            pid, _ = project_for(anonymous.app, username)
+            client = TestClient(anonymous.app)
+            clients.append(client)
+            client.headers['Origin'] = ORIGIN
+            login(client, username)
+            response = client.post(f'/api/projects/{pid}/render')
+            assert response.status_code == (202 if index < 4 else 429), response.text
+            if index == 0:
+                assert started.wait(5)
+        assert len(calls) == 1
+        assert len(anonymous.app.state.store.active) == 4
+    finally:
+        release.set()
+        for client in clients:
+            client.close()

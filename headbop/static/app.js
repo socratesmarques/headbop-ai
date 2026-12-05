@@ -475,9 +475,9 @@ async function saveSettings(deadline = Infinity) {
 
 function renderBudgetSeconds(result) {
   const value = result?.timeout_seconds;
-  // A queued job may wait behind one complete render. The server supplies that
+  // The bounded priority queue includes an aging allowance. The server supplies that
   // finite budget once; status polling must never extend the overall deadline.
-  return Number.isFinite(value) && value > 0 ? Math.min(value, 3630) : 630;
+  return Number.isFinite(value) && value > 0 ? Math.min(value, 10830) : 1830;
 }
 
 async function renderProject(full = false) {

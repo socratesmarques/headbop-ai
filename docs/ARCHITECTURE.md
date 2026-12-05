@@ -42,7 +42,7 @@ regeneram os keyframes com o motor selecionado.
 ## Concorrência e limites
 
 Um worker Uvicorn, no máximo duas análises simultâneas e uma renderização ativa
-com outra aceita na fila. Operações de edição são recusadas durante a renderização
+com até três aguardando na fila, com prioridade premium e envelhecimento. Operações de edição são recusadas durante a renderização
 para impedir mistura de configurações. A expiração não remove projetos em uso.
 Uma trava de processo no diretório de dados impede múltiplos workers de contornar
 as reservas. Cotas de projetos e disco são verificadas por conta e globalmente,

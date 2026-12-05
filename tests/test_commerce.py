@@ -377,3 +377,45 @@ def test_checkout_total_is_persisted_and_recoverable(service, monkeypatch):
     user = guest(service)
     verify(service, user, event)
     assert service.access(user)["premium"]
+
+
+@pytest.mark.parametrize('paid_settings', [{'fps': 60}, {'resolution': 1080}])
+def test_http_premium_quality_cannot_be_set_or_rendered_by_guest(tmp_path, monkeypatch, paid_settings):
+    from headbop.settings import Settings
+    monkeypatch.setenv('HEADBOP_ENV', 'development')
+    monkeypatch.setenv('HEADBOP_COMMERCE', '1')
+    monkeypatch.delenv('SUPABASE_DB_URL', raising=False)
+    monkeypatch.delenv('HEADBOP_PUBLIC_ORIGIN', raising=False)
+    app = create_app(tmp_path)
+    with TestClient(app) as client:
+        client.headers['Origin'] = 'http://testserver'
+        session = client.post('/api/auth/guest').json()
+        client.headers['X-CSRF-Token'] = session['csrf']
+        pid, _ = app.state.store.create(session['user']['id'])
+        project = {'id': pid, 'settings': Settings(engine='v2', bpm=120).model_dump(),
+                   'segmentation': {'available': False},
+                   'render': {'status': 'idle', 'video_url': None, 'error': None}}
+        app.state.store.write(project)
+        app.state.store.building.discard(pid)
+        prefix = f'/api/projects/{pid}'
+        assert client.put(prefix + '/settings', json={'bpm': 120, **paid_settings}).status_code == 402
+        assert app.state.store.read(pid)['settings']['fps'] == 24
+        # Existing/imported paid settings cannot bypass the render gate.
+        project['settings'].update(paid_settings)
+        app.state.store.write(project)
+        assert client.post(prefix + '/render').status_code == 402
+        assert client.get('/api/access').json()['remaining'] == 2
+        assert not app.state.store.active
+        monkeypatch.setattr('headbop.main.import_project', lambda raw: {
+            'settings': project['settings'], 'schema_version': 2})
+        assert client.post('/api/import', files={'file': ('project.xml', b'<project/>', 'application/xml')}).status_code == 402
+        # A legitimately verified test order unlocks both quality controls.
+        commerce = app.state.commerce
+        commerce.config = CommerceConfig(True, True, 'https://pay.cakto.com.br/test', 'product-test', SECRET)
+        event = approve(commerce, monkeypatch)
+        verify(commerce, session['user']['id'], event)
+        project['rig'] = {}
+        app.state.store.write(project)
+        monkeypatch.setattr('headbop.main.frames_for', lambda project: [])
+        response = client.put(prefix + '/settings', json={'bpm': 120, **paid_settings})
+        assert response.status_code == 200, response.text
