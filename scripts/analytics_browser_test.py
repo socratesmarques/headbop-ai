@@ -26,7 +26,6 @@ def main():
         worker = directory / 'server.py'
         code_path = directory / 'test-code'
         worker.write_text('''import os
-import re
 from pathlib import Path
 import uvicorn
 from headbop.main import app
