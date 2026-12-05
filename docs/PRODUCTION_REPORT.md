@@ -193,3 +193,14 @@ O operador solicitou habilitar vendas com o total de R$ 15,99 e remover os links
 GitHub da interface pública. OAuth Cakto, autenticação SMTP e recebimento do e-mail
 foram confirmados. Compra real, assinatura do webhook em produção e recuperação
 de uma licença paga continuam pendentes; habilitar checkout não certifica esse fluxo.
+
+## Fila e qualidade premium
+
+Uma renderização por vez e até três aguardando, sujeitas às cotas de disco e
+à restrição de uma tarefa por identidade/grupo de convidados. Premium recebe
+prioridade entre tarefas aguardando; um render em andamento não é interrompido.
+Após esperar dois orçamentos de render, tarefas antigas têm precedência para
+evitar espera indefinida. O prazo de reserva/cliente inclui a espera limitada.
+Cancelamentos e falhas não consomem previews. Full HD (1080) e 60 FPS exigem
+licença atual ao editar, importar XML e iniciar/executar o render; 24/30 FPS e
+640/720 permanecem selecionáveis. Previews gratuitos continuam em 640 px/24 FPS.

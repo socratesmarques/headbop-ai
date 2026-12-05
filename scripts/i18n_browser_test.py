@@ -176,7 +176,7 @@ def deadline_checks(page):
     # initial response, and repeated successful polls cannot prolong it.
     result = page.evaluate('''() => [undefined, null, -1, 0, Infinity, "630", 60000, 630, 3630]
       .map(timeout_seconds => renderBudgetSeconds({timeout_seconds}))''')
-    assert result == [630, 630, 630, 630, 630, 630, 3630, 630, 3630], result
+    assert result == [1830, 1830, 1830, 1830, 1830, 1830, 10830, 630, 3630], result
     page.evaluate('''() => {
       state.dirty = false;
       window.fetch = async (url, options) => String(url).endsWith('/render')

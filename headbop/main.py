@@ -9,7 +9,6 @@ import subprocess
 import threading
 import tempfile
 import warnings
-from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -28,6 +27,7 @@ from .formats import export_project, import_project
 from .imaging import segment_image
 from .painting import PaintSelection, paint_selection
 from .auth import AuthBusyError, InvalidCredentialsError, normalize_username
+from .render_queue import RenderQueue
 from .jobs import run_render_job
 from .database import auth_store, SupabaseAuthStore
 from .commerce import Commerce, CommerceConfig
@@ -171,7 +171,7 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
             auth.open()
         with store.instance():
             store.recover()
-            pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="headbop-render")
+            pool = RenderQueue(aging_seconds=2 * config.render_timeout)
             stop = threading.Event()
             store.cleanup()
             commerce.cleanup() if commerce.config.enabled else auth.cleanup(store.owner_ids())
@@ -525,6 +525,7 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
             default_mode = "subject" if (segmentation["available"] and
                                            segmentation.get("confidence", 0) >= 0.55) else "whole"
             selected = Settings.model_validate(settings or recommended_settings(analysis, default_mode)).model_dump()
+            require_output_access(selected, owner_id)
             if selected["mode"] == "subject" and not segmentation["available"]:
                 raise ValueError("Selecione manualmente o personagem antes de usar este modo.")
             project = {
@@ -573,13 +574,19 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
         store.remove(project_id)
         return Response(status_code=204)
 
+    def require_output_access(settings, owner_id):
+        selected = effective_settings(settings)
+        if selected["fps"] == 60 or selected["resolution"] == 1080:
+            commerce.require_premium(owner_id)
+
     @app.put("/api/projects/{project_id}/settings")
-    def update_settings(project_id: str, settings: Settings):
+    def update_settings(project_id: str, settings: Settings, request: Request):
         with store.lock:
             ensure_idle(project_id)
             project = store.read(project_id)
             selected = Settings.model_validate({**effective_settings(project["settings"]),
                                                 **settings.model_dump(exclude_unset=True)}).model_dump()
+            require_output_access(selected, request.state.user["id"])
             if selected["mode"] == "subject" and not project["segmentation"]["available"]:
                 raise ValueError("Selecione uma cabeça ou personagem primeiro.")
             project["settings"] = selected
@@ -591,7 +598,7 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
             return public(project)
 
     @app.post("/api/projects/{project_id}/preset")
-    def apply_preset(project_id: str, motion: str = "auto"):
+    def apply_preset(project_id: str, request: Request, motion: str = "auto"):
         if motion not in {"auto", "smooth", "hard", "velocity"}:
             fail(422, "invalid_request")
         with store.lock:
@@ -600,7 +607,7 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
             recommended = recommended_settings(project["analysis"], current["mode"], motion)
             for key in ("fps", "resolution", "aspect"):
                 recommended[key] = current[key]
-            return update_settings(project_id, Settings(**recommended))
+            return update_settings(project_id, Settings(**recommended), request)
 
     @app.post("/api/projects/{project_id}/segment")
     def segment(project_id: str, selection: Selection):
@@ -687,9 +694,9 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
             commerce.require_completed(project["render"].get("job_id"))
         with progress_lock:
             result["progress"] = 100 if result["status"] == "ready" else render_progress.get(project["id"], 0)
-        # One running job and one waiting job can consume two complete budgets.
+        # Aging plus three bounded waiting jobs and the running job.
         # Clients establish a fixed deadline after POST, never extend it on polls.
-        result["timeout_seconds"] = 2 * config.render_timeout + 30
+        result["timeout_seconds"] = 6 * config.render_timeout + 30
         return result
 
     def render_job(project_id, reservation, commercial_job=None, preview_only=False):
@@ -698,6 +705,11 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
         try:
             with store.lock:
                 project = store.read(project_id)
+                if cancellations[project_id].is_set():
+                    raise RuntimeError("Render canceled")
+                require_output_access(project["settings"], store.owner(project_id))
+                if not preview_only:
+                    commerce.require_premium(store.owner(project_id))
                 project["render"]["status"] = "rendering"
                 store.write(project)
             path = store.path(project_id)
@@ -746,6 +758,7 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
                 fail(503, "capacity_busy", seconds=2)
             project = store.read(project_id)
             check_ready_output(project)
+            require_output_access(project["settings"], request.state.user["id"])
             if full:
                 commerce.require_premium(request.state.user["id"])
             if project_id in store.active or (project["render"]["status"] == "ready" and
@@ -753,7 +766,7 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
                 return render_response(project)
             owner_id = request.state.user["id"]
             quota_owners = auth.guest_owners(owner_id)
-            if len(store.active) >= 2 or any(store.owner(pid) in quota_owners for pid in store.active):
+            if len(store.active) >= 4 or any(store.owner(pid) in quota_owners for pid in store.active):
                 fail(429, "capacity_busy", seconds=2)
             consume("render-user:" + owner_id, 30, 3600)
             if guest_scope := auth.guest_scope(owner_id):
@@ -763,7 +776,7 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
             commercial_job = None
             try:
                 commercial_job, preview_only = commerce.reserve(owner_id, project_id, request.state.peer,
-                                                                2 * config.render_timeout + 120)
+                                                                6 * config.render_timeout + 120)
                 project["render"] = {"status": "queued", "video_url": None, "error": None,
                                      "preview_only": preview_only, "job_id": commercial_job}
                 with progress_lock:
@@ -771,7 +784,7 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
                 store.write(project)
                 store.active.add(project_id)
                 cancellations[project_id] = threading.Event()
-                pool.submit(render_job, project_id, reservation, commercial_job, preview_only)
+                pool.submit(render_job, project_id, reservation, commercial_job, preview_only, premium=not preview_only)
             except Exception:
                 store.active.discard(project_id)
                 cancellations.pop(project_id, None)
@@ -851,6 +864,7 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
     def import_xml(request: Request, file: UploadFile):
         parsed = import_project(read_upload(file, MAX_XML - 65536))
         selected = parsed["settings"]
+        require_output_access(selected, request.state.user["id"])
         if parsed["schema_version"] == 1:
             selected = {**selected, "engine": "legacy"}
         return build(parsed["image"], parsed["audio"], selected, parsed.get("rect"),

@@ -35,6 +35,14 @@
     }
     return access;
   }
+  for (const [id, paidValue, fallback] of [["fps", "60", "30"], ["resolution", "1080", "720"]]) {
+    $(id).addEventListener("change", async () => {
+      if ($(id).value === paidValue && !(await window.headbopCommerce.requirePremium())) {
+        $(id).value = fallback;
+        $(id).dispatchEvent(new Event("change"));
+      }
+    });
+  }
   function open(recovery = false) {
     if (!dialog.open) returnFocus = document.activeElement;
     $("recovery-panel").hidden = !recovery;

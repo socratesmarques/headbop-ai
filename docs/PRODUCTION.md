@@ -160,3 +160,14 @@ Somente códigos numéricos conhecidos são registrados. Textos das respostas e
 conteúdo das credenciais continuam privados. O diagnóstico OAuth usa os mesmos
 campos documentados que o cliente de pedidos (`client_id` e `client_secret`).
 Referência: [recusas SMTP Brevo](https://help.brevo.com/hc/en-us/articles/115000188150-Troubleshooting-Issues-with-Brevo-SMTP).
+
+## Fila e qualidade premium
+
+Uma renderização por vez e até três aguardando, sujeitas às cotas de disco e
+à restrição de uma tarefa por identidade/grupo de convidados. Premium recebe
+prioridade entre tarefas aguardando; um render em andamento não é interrompido.
+Após esperar dois orçamentos de render, tarefas antigas têm precedência para
+evitar espera indefinida. O prazo de reserva/cliente inclui a espera limitada.
+Cancelamentos e falhas não consomem previews. Full HD (1080) e 60 FPS exigem
+licença atual ao editar, importar XML e iniciar/executar o render; 24/30 FPS e
+640/720 permanecem selecionáveis. Previews gratuitos continuam em 640 px/24 FPS.
