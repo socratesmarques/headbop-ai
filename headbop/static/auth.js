@@ -158,7 +158,7 @@
     if (window.location.hash === "#studio") openStudio();
     else {
       showHome();
-      if (window.location.hash === "#how-it-works") el("how-it-works").scrollIntoView();
+      if (["#how-it-works", "#showcase-gallery"].includes(window.location.hash)) el(window.location.hash.slice(1)).scrollIntoView();
       else window.scrollTo({ top: 0 });
     }
   }
