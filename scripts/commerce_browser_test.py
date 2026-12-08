@@ -1,6 +1,7 @@
 """Real free-preview journey plus responsive, keyboard-accessible purchase dialog."""
 
 import os
+import sqlite3
 from pathlib import Path
 import socket
 import subprocess
@@ -9,6 +10,7 @@ import tempfile
 import time
 
 import httpx
+from PIL import Image
 import numpy as np
 import soundfile as sf
 from playwright.sync_api import expect, sync_playwright
@@ -84,13 +86,15 @@ def main():
                     expect(page.locator(".showcase-title").first).to_have_text("Em breve")
                     assert page.locator(".showcase-video[src]").count() == 0
                     # Publish a fixture using only the disposable local database.
-                    import sqlite3
+                    poster = directory / "showcase-poster.jpg"
+                    with Image.open(image) as source:
+                        source.convert("RGB").resize((160, 120)).save(poster, format="JPEG")
                     with sqlite3.connect(directory / "data" / "security.sqlite3") as db:
                         for slot in (1, 2):
                             db.execute("INSERT INTO showcase_videos VALUES(?,?,?,?,?,?,?)", (
                                 slot, f"Exemplo {slot}", str(slot) * 32,
                                 (ROOT / "headbop/static/demo-motion.mp4").read_bytes(),
-                                (ROOT / "headbop/static/demo-photo.jpg").read_bytes(), 4, time.time(),
+                                poster.read_bytes(), 4, time.time(),
                             ))
                     page.reload()
                     expect(page.locator(".showcase-title").first).to_have_text("Exemplo 1")
