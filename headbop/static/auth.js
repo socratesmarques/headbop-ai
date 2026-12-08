@@ -158,66 +158,10 @@
     if (window.location.hash === "#studio") openStudio();
     else {
       showHome();
-      if (window.location.hash === "#how-it-works") el("how-it-works").scrollIntoView();
+      if (["#how-it-works", "#showcase-gallery"].includes(window.location.hash)) el(window.location.hash.slice(1)).scrollIntoView();
       else window.scrollTo({ top: 0 });
     }
   }
   window.addEventListener("hashchange", route);
-  // The sample is rendered offline by Headbop. Load it only when visible and wanted.
-  const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const video = el("demo-video");
-  let paused = motionPreference.matches;
-  let demoVisible = false;
-  let playbackRequest = 0;
-  let demoFailed = false;
-  function updateDemo() {
-    const stopped = video.paused;
-    el("demo-toggle").setAttribute("aria-pressed", String(stopped));
-    el("demo-play-icon").hidden = !stopped;
-    el("demo-pause-icon").hidden = stopped;
-    i18n.bindAttribute(el("demo-toggle"), "aria-label", stopped ? "home.play" : "home.pause");
-  }
-  async function syncDemo() {
-    const generation = ++playbackRequest;
-    if (paused || !demoVisible || document.hidden || demoFailed) {
-      video.pause();
-      updateDemo();
-      return;
-    }
-    if (!video.getAttribute("src")) video.src = video.dataset.src;
-    try { await video.play(); }
-    catch {
-      // Autoplay can be denied. Keep an honest play button and the poster available.
-      if (generation === playbackRequest) { paused = true; updateDemo(); }
-    }
-  }
-  function updateProgress() {
-    const duration = Number.isFinite(video.duration) ? video.duration : 0;
-    const clock = (seconds) => `00:${String(Math.floor(seconds)).padStart(2, "0")}`;
-    el("demo-time").textContent = duration ? `${clock(video.currentTime)} / ${clock(duration)}` : "00:00";
-    el("demo-progress-fill").style.transform = `scaleX(${duration ? video.currentTime / duration : 0})`;
-  }
-  el("demo-toggle").addEventListener("click", () => { paused = !video.paused; syncDemo(); });
-  video.addEventListener("play", updateDemo);
-  video.addEventListener("pause", updateDemo);
-  video.addEventListener("timeupdate", updateProgress);
-  video.addEventListener("loadedmetadata", updateProgress);
-  video.addEventListener("error", () => {
-    demoFailed = true;
-    video.pause();
-    video.removeAttribute("src");
-    video.load();
-    el("demo-toggle").disabled = true;
-    i18n.bindText(el("demo-caption-text"), "home.demoUnavailable");
-    updateDemo();
-    updateProgress();
-  });
-  motionPreference.addEventListener("change", (event) => { paused = event.matches; syncDemo(); });
-  document.addEventListener("visibilitychange", syncDemo);
-  new IntersectionObserver(([entry]) => {
-    demoVisible = entry.isIntersecting;
-    syncDemo();
-  }, { threshold: 0.15 }).observe(video);
-  updateDemo();
   route();
 })();

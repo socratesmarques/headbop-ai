@@ -4,8 +4,46 @@
 <p id="message" role="status" aria-live="polite"></p>
 <section id="login" class="panel" hidden><h2>Acesso do administrador</h2><p>Enviamos um código apenas ao e-mail autorizado. Ele vale por 10 minutos e só funciona neste navegador.</p><button id="send">Enviar código por e-mail →</button><form id="verify" hidden><label for="code">Código de 8 dígitos</label><div class="inline"><input id="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{8}" maxlength="8" required><button>Entrar no painel</button></div></form></section>
 <section id="dashboard" hidden><div class="toolbar"><label for="period">Período <select id="period"><option value="1">Hoje</option><option value="7" selected>Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="90">Últimos 90 dias</option></select></label><div><button id="refresh">Atualizar</button><button id="logout" class="secondary">Sair do painel</button></div></div><p id="updated" class="muted"></p>
+<nav class="admin-nav" aria-label="Seções do painel"><a href="#cards">Visão geral</a><a href="#showcase-admin">Galeria da página inicial</a><a href="#payments-panel">Pagamentos</a></nav>
 <div id="cards" class="cards"></div>
 <div class="columns"><section class="panel"><h2>Visitas por dia</h2><p class="muted">Uma identificação por aba/dia. Não representa pessoas únicas.</p><div id="daily" class="chart"></div></section><section class="panel"><h2>De onde chegam</h2><div id="sources"></div><h2>Tamanho de tela</h2><div id="devices"></div></section></div>
 <div class="columns"><section class="panel"><h2>Uso do estúdio</h2><div id="usage"></div><p class="muted">Previews e renderizações vêm do backend. Falhas incluem cancelamentos. Cliques no checkout não significam compra concluída.</p></section><section class="panel"><h2>Operação agora</h2><div id="operations"></div><p class="muted">Uma renderização por vez. Premium tem prioridade entre as tarefas aguardando.</p><a href="https://dashboard.render.com/web/srv-dca24v8m7kps739pb2tg/logs" target="_blank" rel="noopener noreferrer">Abrir logs no Render ↗</a></section></div>
-<section class="panel"><h2>Pagamentos confirmados</h2><div id="payments"></div><p class="muted">Totais do histórico, independentemente do período acima. Valor bruto das licenças ativas, incluindo taxa do comprador; não é seu saldo líquido na Cakto. Reembolso ou chargeback confirmado remove a licença do total ativo.</p></section>
+<section id="payments-panel" class="panel"><h2>Pagamentos confirmados</h2><div id="payments"></div><p class="muted">Totais do histórico, independentemente do período acima. Valor bruto das licenças ativas, incluindo taxa do comprador; não é seu saldo líquido na Cakto. Reembolso ou chargeback confirmado remove a licença do total ativo.</p></section>
+<section id="showcase-admin" class="panel showcase-admin" aria-labelledby="showcase-admin-title">
+  <div class="section-top"><div><p class="eyebrow">CONTEÚDO DO SITE</p><h2 id="showcase-admin-title">Vídeos da página inicial</h2><p class="muted">Publique até três exemplos. Cada espaço é independente. Os arquivos aparecem na landing page após o envio.</p></div><a href="/#showcase-gallery" target="_blank" rel="noopener noreferrer">Ver galeria ↗</a></div>
+  <p class="upload-guideline">MP4 (H.264, áudio AAC opcional), até 30 segundos, 6 MiB por vídeo. Use apenas vídeos que você tenha autorização para publicar.</p>
+  <p id="showcase-admin-status" role="status" aria-live="polite" class="muted"></p>
+  <div class="showcase-admin-grid" id="showcase-admin-grid">
+    <article class="showcase-admin-card" data-slot="1">
+      <div class="slot-top"><strong>Vídeo 01</strong><span class="slot-status">Vazio</span></div>
+      <div class="slot-preview"><img class="slot-poster" alt="" hidden><span class="slot-placeholder">Nenhum vídeo</span></div>
+      <form class="slot-form">
+        <label>Título público<input class="slot-title" type="text" maxlength="64" placeholder="Nome do exemplo" required></label>
+        <label>Arquivo MP4<input class="slot-file" type="file" accept="video/mp4,.mp4" required></label>
+        <div class="slot-actions"><button type="submit" class="slot-upload">Publicar vídeo</button><button type="button" class="secondary slot-delete" disabled>Remover</button></div>
+      </form>
+      <a class="slot-link" target="_blank" rel="noopener noreferrer" hidden>Assistir ao vídeo ↗</a>
+    </article>
+    <article class="showcase-admin-card" data-slot="2">
+      <div class="slot-top"><strong>Vídeo 02</strong><span class="slot-status">Vazio</span></div>
+      <div class="slot-preview"><img class="slot-poster" alt="" hidden><span class="slot-placeholder">Nenhum vídeo</span></div>
+      <form class="slot-form">
+        <label>Título público<input class="slot-title" type="text" maxlength="64" placeholder="Nome do exemplo" required></label>
+        <label>Arquivo MP4<input class="slot-file" type="file" accept="video/mp4,.mp4" required></label>
+        <div class="slot-actions"><button type="submit" class="slot-upload">Publicar vídeo</button><button type="button" class="secondary slot-delete" disabled>Remover</button></div>
+      </form>
+      <a class="slot-link" target="_blank" rel="noopener noreferrer" hidden>Assistir ao vídeo ↗</a>
+    </article>
+    <article class="showcase-admin-card" data-slot="3">
+      <div class="slot-top"><strong>Vídeo 03</strong><span class="slot-status">Vazio</span></div>
+      <div class="slot-preview"><img class="slot-poster" alt="" hidden><span class="slot-placeholder">Nenhum vídeo</span></div>
+      <form class="slot-form">
+        <label>Título público<input class="slot-title" type="text" maxlength="64" placeholder="Nome do exemplo" required></label>
+        <label>Arquivo MP4<input class="slot-file" type="file" accept="video/mp4,.mp4" required></label>
+        <div class="slot-actions"><button type="submit" class="slot-upload">Publicar vídeo</button><button type="button" class="secondary slot-delete" disabled>Remover</button></div>
+      </form>
+      <a class="slot-link" target="_blank" rel="noopener noreferrer" hidden>Assistir ao vídeo ↗</a>
+    </article>
+  </div>
+</section>
 <footer><p>Datas no horário de São Paulo · Retenção das visitas: 90 dias.</p><p>Não há histórico retroativo de visitas. Bloqueadores, preferências de privacidade, testes e robôs podem afetar as estimativas. “Atividade recente” considera interação nos últimos 5 minutos.</p><p>Atualização manual, sem chamadas para manter o Render acordado. Para disponibilidade externa e alertas, acompanhe também o painel do Render; este painel não mede indisponibilidade enquanto o servidor está fora do ar.</p></footer></section></main></body></html>

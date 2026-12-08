@@ -35,7 +35,99 @@
     for(const order of data.orders || []) row($('payments'),labels[order.status] || order.status,order.count);
     $('updated').textContent='Atualizado em '+new Date().toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});
   }
-  async function refresh() { $('refresh').disabled=true;try {const data=await api('/api/admin/metrics?days='+$('period').value);render(data);$('dashboard').hidden=false;$('login').hidden=true;$('message').textContent='';}catch(e){if(e.status===401 || e.status===403){$('dashboard').hidden=true;$('login').hidden=false;$('message').textContent='Confirme seu acesso para ver as métricas.';}else $('message').textContent=e.message;}finally{$('refresh').disabled=false;} }
+  const slots = [...document.querySelectorAll(".showcase-admin-card")];
+  let galleryBusy = false;
+  let galleryLoaded = false;
+  let galleryGeneration = 0;
+  function galleryMessage(message, error = false) {
+    $("showcase-admin-status").textContent = message;
+    $("showcase-admin-status").classList.toggle("error", error);
+  }
+  function galleryControls() {
+    for (const card of slots) {
+      for (const node of card.querySelectorAll("input,button")) {
+        node.disabled = galleryBusy || !galleryLoaded || (node.classList.contains("slot-delete") && !card.dataset.published);
+      }
+    }
+  }
+  function galleryRender(data) {
+    for (const card of slots) {
+      const item = data.videos.find(video => video.slot === Number(card.dataset.slot));
+      const poster = card.querySelector(".slot-poster");
+      const link = card.querySelector(".slot-link");
+      const title = card.querySelector(".slot-title");
+      const published = Boolean(item);
+      if (published) card.dataset.published = "1";
+      else delete card.dataset.published;
+      card.querySelector(".slot-status").textContent = published ? "Publicado" : "Vazio";
+      card.querySelector(".slot-placeholder").hidden = published;
+      poster.hidden = !published;
+      link.hidden = !published;
+      if (published) { poster.src = item.poster_url; link.href = item.video_url; }
+      else { poster.removeAttribute("src"); link.removeAttribute("href"); }
+      title.value = item?.title || "";
+      card.querySelector(".slot-file").value = "";
+      card.querySelector(".slot-upload").textContent = published ? "Substituir vídeo" : "Publicar vídeo";
+    }
+    galleryLoaded = true;
+    galleryControls();
+  }
+  async function galleryRefresh() {
+    if (galleryBusy) return;
+    const generation = ++galleryGeneration;
+    try {
+      const data = await api("/api/admin/showcase");
+      if (generation === galleryGeneration && !galleryBusy) galleryRender(data);
+    } catch (_) {
+      if (generation !== galleryGeneration) return;
+      galleryLoaded = false;
+      galleryControls();
+      galleryMessage("Galeria indisponível. Confira a migração do banco e atualize o painel.", true);
+    }
+  }
+  async function galleryMutation(card, file = null) {
+    if (galleryBusy || !galleryLoaded) return;
+    const slot = Number(card.dataset.slot);
+    const title = card.querySelector(".slot-title").value.trim();
+    if (file && (!title || !file.size || file.size > 6 * 1024 * 1024)) {
+      galleryMessage("Informe o título e selecione um MP4 de até 6 MiB.", true); return;
+    }
+    galleryBusy = true;
+    ++galleryGeneration;
+    galleryControls();
+    galleryMessage(file ? "Enviando e validando o vídeo. A capa será criada automaticamente." : "Removendo vídeo…");
+    try {
+      const path = "/api/admin/showcase/" + slot + (file ? "?title=" + encodeURIComponent(title) : "");
+      const response = await fetch(path, {
+        method: file ? "POST" : "DELETE",
+        headers: { "X-CSRF-Token": csrf, ...(file ? {"Content-Type":"video/mp4"} : {}) },
+        body: file || undefined,
+        signal: AbortSignal.timeout(120000),
+      });
+      if (!response.ok) {
+        const msg = response.status === 422 ? "Vídeo inválido. Use MP4 H.264, até 30 s, com áudio AAC opcional." :
+          response.status === 413 ? "Arquivo maior que 6 MiB." :
+          response.status === 401 || response.status === 403 ? "Sua sessão administrativa expirou. Entre novamente." :
+          response.status === 429 ? "Outra operação está em andamento. Tente novamente." : "Não foi possível publicar. Confira o painel.";
+        throw new Error(msg);
+      }
+      galleryRender(await response.json());
+      galleryMessage(file ? "Vídeo publicado na página inicial." : "Vídeo removido da página inicial.");
+    } catch (error) { galleryMessage(error.message || "Falha na operação.", true); }
+    finally { galleryBusy = false; galleryControls(); }
+  }
+  for (const card of slots) {
+    card.querySelector("form").addEventListener("submit", event => {
+      event.preventDefault();
+      const file = card.querySelector(".slot-file").files[0];
+      if (file) galleryMutation(card, file);
+    });
+    card.querySelector(".slot-delete").addEventListener("click", () => {
+      if (window.confirm("Remover este vídeo da página inicial?")) galleryMutation(card);
+    });
+  }
+  galleryControls();
+  async function refresh() { $('refresh').disabled=true;try {const data=await api('/api/admin/metrics?days='+$('period').value);render(data);$('dashboard').hidden=false;galleryRefresh();$('login').hidden=true;$('message').textContent='';}catch(e){if(e.status===401 || e.status===403){++galleryGeneration;galleryLoaded=false;galleryControls();$('dashboard').hidden=true;$('login').hidden=false;$('message').textContent='Confirme seu acesso para ver as métricas.';}else $('message').textContent=e.message;}finally{$('refresh').disabled=false;} }
   $('send').addEventListener('click',async()=>{
     $('send').disabled=true;
     try {

@@ -41,7 +41,7 @@ def test_postgres_runtime_cannot_bypass_rls_or_create_schema():
             rows = db.execute("""SELECT c.relrowsecurity,c.relforcerowsecurity FROM pg_class c
                               JOIN pg_namespace n ON n.oid=c.relnamespace
                               WHERE n.nspname='headbop' AND c.relkind='r'""").fetchall()
-            assert len(rows) == 14  # Ten commercial tables plus four analytics/admin tables.
+            assert len(rows) == 15  # Commercial, analytics/admin and the public showcase.
             assert all(row["relrowsecurity"] and row["relforcerowsecurity"] for row in rows)
             with pytest.raises(psycopg.errors.InsufficientPrivilege):
                 db.execute("CREATE TABLE headbop.forbidden(id text)")

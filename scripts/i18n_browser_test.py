@@ -267,8 +267,9 @@ def main():
                         for key in ('home.title1', 'home.title2', 'home.title3', 'home.description',
                                     'home.howTitle', 'home.step2Text'):
                             expect(page.locator(f'[data-i18n="{key}"]')).to_have_text(CATALOGS[language][key])
-                        expect(page.locator('#demo-video')).to_have_attribute(
-                            'aria-label', CATALOGS[language]['home.demoLabel'])
+                        expect(page.locator('#showcase-title')).to_have_text(CATALOGS[language]['showcase.title'])
+                        expect(page.locator('.showcase-play').first).to_have_attribute(
+                            'aria-label', CATALOGS[language]['showcase.play'])
                         links = page.locator('#home a[href="https://github.com/socratesmarques/headbop-ai"]')
                         expect(links).to_have_count(0)
                         overflow(page)

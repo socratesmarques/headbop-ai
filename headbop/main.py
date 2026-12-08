@@ -43,6 +43,7 @@ from .security import (Admission, COOKIE, SAFE_METHODS, SecurityConfig, check_cs
 from .rigging import build_rig
 from .settings import Settings, effective_settings
 from .store import MIB, QuotaError, Store
+from .showcase import MAX_VIDEO, UPLOAD_PATH, Showcase, install_showcase
 
 MAX_UPLOAD = 20 * 1024 * 1024
 MAX_XML = 64 * 1024 * 1024
@@ -172,6 +173,7 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
     auth = auth_store(store.root / "security.sqlite3")
     commerce = Commerce(auth, CommerceConfig.from_env(config.environment))
     analytics = Analytics(commerce)
+    showcase = Showcase(auth)
     admission = Admission()
     pool = None
     stop = threading.Event()
@@ -239,6 +241,8 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
     app.state.commerce = commerce
 
     def body_limit(path):
+        if UPLOAD_PATH.fullmatch(path):
+            return MAX_VIDEO
         if path == "/api/webhooks/cakto":
             return 256 * 1024
         if path.startswith("/api/admin/") or path == "/api/analytics/event":
@@ -390,7 +394,8 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
             "style-src 'self'; script-src 'self'; connect-src 'self'; "
             "frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
         )
-        response.headers["Cache-Control"] = "no-store"
+        if not (request.url.path.startswith("/showcase/") and response.status_code in (200, 206)):
+            response.headers["Cache-Control"] = "no-store"
         if config.secure_cookie:
             response.headers["Strict-Transport-Security"] = "max-age=31536000"
         return response
@@ -997,6 +1002,7 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
                      owner_id=request.state.user["id"], reservation=request.state.reservation)
 
     install_analytics(app, analytics, config, store)
+    install_showcase(app, showcase, analytics)
     app.state.analytics = analytics
     install_pages(app, config, store)
     app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")
