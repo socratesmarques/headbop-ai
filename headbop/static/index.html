@@ -23,6 +23,7 @@
   <meta property="og:locale" content="pt_BR">
   <script src="/static/commerce.js" defer></script>
   <script src="/static/audio-trim.js" defer></script>
+  <script src="/static/local-preview.js" defer></script>
   <script src="/static/app.js" defer></script>
 <script src="/static/analytics.js" defer></script>
 </head>
@@ -108,8 +109,15 @@
               </fieldset>
             </section>
             <button id="analyze-button" class="button button-primary full-width" type="submit" disabled><span aria-hidden="true">✦</span> Analisar e criar <span aria-hidden="true">→</span></button>
+            <section class="local-draft" aria-labelledby="local-draft-title">
+              <h3 id="local-draft-title" data-i18n="local.title">Teste rápido no dispositivo</h3>
+              <p id="local-status" class="small-note" role="status" aria-live="polite" data-i18n="local.hint">Rascunho de até 6 s, sem gerar MP4.</p>
+              <canvas id="local-canvas" width="480" height="320" hidden data-i18n-aria="local.canvas"></canvas>
+              <button id="local-play" class="button button-secondary full-width" type="button" disabled data-i18n="local.play">Testar movimento agora</button>
+              <button id="local-stop" class="button button-quiet full-width" type="button" hidden data-i18n="local.stop">Parar teste</button>
+            </section>
           </form>
-          <p class="small-note">Os arquivos são processados neste servidor, sem envio a serviços de IA externos. As sessões são temporárias; baixe o vídeo ou projeto para guardar.</p>
+          <p class="small-note" data-i18n="local.privacy">O teste rápido usa o dispositivo. A análise final e a exportação usam nosso servidor, sem IA externa. Projetos são temporários.</p>
         </section>
 
         <section class="panel motion-panel" aria-labelledby="motion-title">
