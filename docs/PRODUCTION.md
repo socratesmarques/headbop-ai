@@ -194,3 +194,24 @@ Fila global cheia retorna `queue_full`, distinta de tarefa já pendente no
 mesmo escopo (`render_pending`). A oferta premium só aparece para acesso
 gratuito informado pelo backend; não altera a admissão e não promete vaga
 imediata quando as quatro vagas estão ocupadas.
+
+
+## Diagnóstico de latência da análise
+
+A imagem Docker executa `python -m headbop.warmup` no build, usando áudio
+sintético sem dados de usuários. O cache Numba fica em `/opt/headbop-numba`,
+com alvo de CPU genérico para permitir reutilização entre builder e runtime.
+Isso reduz recompilações, mas não elimina importações nativas ou garante
+latência específica. OpenCV usa uma thread para limitar contenção de CPU.
+
+No Render, procure por `Project analysis outcome=` nos logs da aplicação.
+O registro contém somente resultado, duração total e duração em segundos
+por etapa (normalização, decodificação, análise musical, segmentação,
+preparação, rig, keyframes e persistência), sem mídia ou identificadores.
+Compare a primeira análise após restart com análises subsequentes usando
+o mesmo trecho e imagem; monitore CPU, memória, falhas e latência.
+Não trate o plano Free como capacidade comercial validada.
+
+A alteração não aumenta a concorrência nem altera a fila, a autorização
+ou a qualidade do render. Antes de aumentar réplicas é necessário migrar
+mídia e fila local para serviços compartilhados, conforme descrito acima.
