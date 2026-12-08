@@ -16,6 +16,8 @@ import cv2
 import numpy as np
 from PIL import Image
 
+# Avoid spawning a native thread pool for every constrained server operation.
+cv2.setNumThreads(1)
 _GRABCUT_LOCK = threading.Lock()
 MAX_IMAGE_PIXELS = 16_000_000
 SEGMENT_MAX_EDGE = 800
