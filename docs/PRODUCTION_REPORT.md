@@ -280,3 +280,29 @@ Verificação isolada das funções JavaScript publicadas: sinal sintético de
 e WAV de 264644 bytes a 22050 Hz. Incluídos testes de cabeçalho PCM, limites e fluxo comercial no CI; a suíte completa e o desempenho real no
 Render ainda não foram executados neste ambiente. Não há promessa de
 latência, capacidade concorrente ou compatibilidade com todos os navegadores.
+
+
+## Prévia de ajustes do projeto no dispositivo
+
+O estúdio oferece um segundo teste local, após a análise, que usa a timeline
+canônica retornada pela API, em vez da estimativa inicial de energia. Canvas
+compõe imagem inteira, rig v2 de camada única ou corpo/cabeça, com interpolação
+de keyframes e transformações relativas. Resolução de trabalho de até 480 px,
+duração de até seis segundos e identificação visual; composição no navegador
+não promete igualdade pixel a pixel com o MP4 OpenCV/FFmpeg. Recorte legado
+sem rig v2 mantém o preview oficial como fallback.
+
+A API fornece somente seis segundos de PCM e camadas fixas do próprio projeto,
+com sessão, verificação de acesso, limites de requisição e no-store. Rascunhos
+não iniciam jobs nem consomem previews oficiais. O backend ainda gera
+keyframes quando ajustes precisam ser salvos e mantém todas as autorizações
+de MP4/XML. O navegador reutiliza mídia na sessão e invalida o cache quando
+máscara/rig/projeto mudam; trocar preset não recarrega a imagem e máscara quando
+inalteradas. Abrir projeto do histórico não inicia render automaticamente.
+
+Verificações isoladas do JavaScript: interpolação de posição/rotação,
+interpolação relativa da cabeça, dimensão vertical 270x480 e sinal de rotação
+compatível com OpenCV. Adicionados testes de propriedade, corte de áudio,
+franquia e reprodução sem POST de render no navegador. CI completo e
+benchmark de capacidade no Render pendentes nesta entrega; sem alteração de
+plano, cobrança ou configuração de produção.

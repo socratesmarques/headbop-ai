@@ -94,3 +94,9 @@ select:disabled{cursor:not-allowed;color:var(--muted)}
 .local-draft p { margin: 0; }
 .local-draft canvas { display: block; width: 100%; height: auto; border-radius: 8px; }
 .local-draft [hidden] { display: none !important; }
+
+/* Draft playback uses a small, responsive canvas; official MP4 stays separate. */
+.editor-draft-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; }
+.editor-draft-tools p { flex-basis: 100%; margin: 0; }
+.editor-draft-tools[hidden], .editor-draft-tools [hidden], #editor-draft-canvas[hidden] { display: none !important; }
+#editor-draft-canvas { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; }

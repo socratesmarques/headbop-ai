@@ -65,11 +65,39 @@ const audioTrim = new window.HeadbopAudioTrim(() => {
 const localPreview = new window.HeadbopLocalPreview({
   canvas: $("local-canvas"), status: $("local-status"), button: $("local-play"), stopButton: $("local-stop"),
 });
+const editorDraft = new window.HeadbopEditorDraft($("editor-draft-canvas"), $("editor-draft-status"), () => {
+  $("editor-draft-stop").hidden = !editorDraft.running;
+  imageCanvas.hidden = !state.project || state.view === "video" || !$("editor-draft-canvas").hidden;
+  refreshControls();
+});
+$("editor-draft-play").addEventListener("click", async () => {
+  if (state.busy || !state.project || !state.image || state.selecting || editorDraft.running) return;
+  try { settings(); } catch (error) { handleError(error); return; }
+  showView("source");
+  setBusy(true, "editorDraft.loading");
+  try {
+    await editorDraft.play(async deadline => {
+      const access = await window.headbopCommerce?.refresh();
+      if (!access) throw messageError("error.network");
+      if (!access.premium && !access.remaining) { window.headbopCommerce.open(); return null; }
+      if (Date.now() >= deadline) throw messageError("error.request_timeout");
+      if (state.dirty) await saveSettings(deadline);
+      return state.project;
+    }, request, state.image);
+  } catch (error) { handleError(error); }
+  finally { setBusy(false); }
+});
+$("editor-draft-stop").addEventListener("click", () => {
+  editorDraft.stop();
+  editorDraft.message("editorDraft.done");
+});
 $("local-play").addEventListener("headbop:local-change", refreshControls);
 $("local-play").addEventListener("click", () => {
   if (state.busy || audioTrim.loading || !state.files.image || !state.files.audio || localPreview.running) return;
   const access = window.headbopCommerce?.access;
   if (access && !access.premium && access.remaining === 0) { window.headbopCommerce.open(); return; }
+  if (editorDraft.running) editorDraft.stop();
+  $("preview-video").pause();
   localPreview.play(state.files.image, state.files.audio, audioTrim);
 });
 
@@ -104,6 +132,9 @@ function refreshControls() {
   $("v2-controls").disabled = legacy;
   $("analyze-button").disabled = state.busy || audioTrim.loading || !state.files.image || !state.files.audio;
   $("local-play").disabled = $("analyze-button").disabled || localPreview.running;
+  $("editor-draft-tools").hidden = !hasProject;
+  $("editor-draft-play").disabled = state.busy || !hasProject || !state.image || state.selecting
+    || state.selectionRequired || editorDraft.running || (state.mode === "subject" && !state.project.segmentation.available);
   $("render-button").disabled = state.busy || !hasProject || state.selecting || state.selectionRequired || (state.mode === "subject" && !state.project.segmentation.available);
   $("clear-project").disabled = state.busy || !hasProject;
   $("import-button").disabled = state.busy;
@@ -177,7 +208,7 @@ function updateProgress(percent = null) {
 
 function setBusy(value, label = "Preparando seu movimento…") {
   state.busy = value;
-  if (value) localPreview.stop(true);
+  if (value) { localPreview.stop(true); if (editorDraft.running) editorDraft.stop(); }
   $("render-overlay").hidden = !value;
   text("render-label", label);
   if (value) updateProgress();
@@ -191,6 +222,7 @@ function previewStatus(key, kind = "") {
 
 function showView(view) {
   if (view === "video" && !state.videoURL) return;
+  if (editorDraft.running) editorDraft.stop();
   state.view = view;
   const video = $("preview-video");
   if (view !== "video") video.pause();
@@ -352,6 +384,8 @@ function loadImage(url) {
 }
 
 async function loadMask(project) {
+  editorDraft.reset();
+  editorDraft.message("editorDraft.hint");
   state.mask = null;
   const token = ++imageToken;
   const url = project.mask_url || project.foreground_url;
@@ -375,13 +409,14 @@ function rangeLabels() {
   $("squash-value").value = `${Math.round(Number($("squash").value) * 100)}%`;
 }
 
-async function loadProject(project) {
+async function loadProject(project, reuseMedia = false) {
+  const reuse = reuseMedia && state.project?.id === project.id && state.image
+    && JSON.stringify(state.project.rig) === JSON.stringify(project.rig);
   state.project = project;
   state.mode = project.settings.mode;
   state.motion = project.settings.motion;
   state.engine = project.settings.engine || "legacy";
-  state.image = null;
-  state.mask = null;
+  if (!reuse) { state.image = null; state.mask = null; }
   state.dirty = false;
   state.selectionRequired = false;
   cancelSelection(); brush.reset();
@@ -398,6 +433,7 @@ async function loadProject(project) {
   $("stage-empty").hidden = true;
   $("download-project").href = `/api/projects/${encodeURIComponent(project.id)}/export`;
   invalidatePreview();
+  if (reuse) { drawImage(); refreshControls(); return; }
   try {
     const image = await loadImage(project.image_url);
     if (state.project?.id !== project.id) return;
@@ -472,7 +508,7 @@ document.querySelectorAll("[data-motion]").forEach((button) => button.addEventLi
   setBusy(true);
   try {
     if (state.dirty) await saveSettings();
-    await loadProject(await request(`/api/projects/${state.project.id}/preset?motion=${button.dataset.motion}`, { method: "POST" }));
+    await loadProject(await request(`/api/projects/${state.project.id}/preset?motion=${button.dataset.motion}`, { method: "POST" }), true);
   } catch (error) { handleError(error); }
   finally { setBusy(false); }
 }));
@@ -732,6 +768,7 @@ $("clear-project").addEventListener("click", async () => {
     window.headbopAuth?.refreshProjects();
     renderToken += 1; imageToken += 1;
     localPreview.reset();
+    editorDraft.reset();
     state.project = null; state.image = null; state.mask = null; state.files = { image: null, audio: null }; state.dirty = false; state.selectionRequired = false;
     brush.reset();
     state.mode = "whole"; state.motion = "auto"; state.engine = "v2";
@@ -752,7 +789,7 @@ $("clear-project").addEventListener("click", async () => {
 window.addEventListener("resize", drawBeats);
 const previewVideo = $("preview-video");
 for (const event of ["timeupdate", "seeked", "loadedmetadata", "pause", "ended"]) previewVideo.addEventListener(event, updatePlayhead);
-previewVideo.addEventListener("play", () => { cancelAnimationFrame(playbackFrame); animatePlayhead(); });
+previewVideo.addEventListener("play", () => { localPreview.stop(true); if (editorDraft.running) editorDraft.stop(); cancelAnimationFrame(playbackFrame); animatePlayhead(); });
 previewVideo.addEventListener("error", () => {
   if (previewVideo.getAttribute("src")) notice("O navegador não conseguiu reproduzir o vídeo. Baixe o MP4 para abri-lo em um player compatível.", true);
 });
@@ -769,9 +806,7 @@ if (window.headbopI18n && languagePicker) {
 document.addEventListener("headbop:open-project", async (event) => {
   if (state.busy || !event.detail?.id) return;
   notice(""); setBusy(true, "Abrindo seu projeto…");
-  let loaded = false;
-  try { await loadProject(await request(`/api/projects/${encodeURIComponent(event.detail.id)}`)); loaded = true; }
+  try { await loadProject(await request(`/api/projects/${encodeURIComponent(event.detail.id)}`)); }
   catch (error) { handleError(error); }
   finally { setBusy(false); }
-  if (loaded) await renderProject();
 });
