@@ -74,12 +74,13 @@ $("editor-draft-play").addEventListener("click", async () => {
   if (state.busy || !state.project || !state.image || state.selecting || editorDraft.running) return;
   try { settings(); } catch (error) { handleError(error); return; }
   showView("source");
-  setBusy(true);
+  setBusy(true, "editorDraft.loading");
   try {
     await editorDraft.play(async deadline => {
       const access = await window.headbopCommerce?.refresh();
       if (!access) throw messageError("error.network");
       if (!access.premium && !access.remaining) { window.headbopCommerce.open(); return null; }
+      if (Date.now() >= deadline) throw messageError("error.request_timeout");
       if (state.dirty) await saveSettings(deadline);
       return state.project;
     }, request, state.image);
