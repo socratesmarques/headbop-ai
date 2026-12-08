@@ -4,6 +4,15 @@
   const IDENTITY = { x: 0, y: 0, rotation: 0, scale: 1, scale_x: 1, scale_y: 1 };
   const fields = Object.keys(IDENTITY);
 
+  async function within(promise, deadline) {
+    let timer;
+    try {
+      return await Promise.race([promise, new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error("draft timeout")), Math.max(0, deadline - Date.now()));
+      })]);
+    } finally { clearTimeout(timer); }
+  }
+
   function mix(a, b, fraction) {
     return Object.fromEntries(fields.map(key => {
       const first = a?.[key] ?? IDENTITY[key];
@@ -123,7 +132,7 @@
       try {
         const img = new Image();
         img.src = objectURL;
-        await img.decode();
+        await within(img.decode(), deadline);
         return img;
       } finally {
         URL.revokeObjectURL(objectURL);
@@ -137,7 +146,6 @@
       this.message("editorDraft.loading");
       this.onChange();
       const Audio = window.AudioContext || window.webkitAudioContext;
-      let preparationTimer;
       try {
         if (!Audio) throw new Error("unsupported browser");
         const context = new Audio();
@@ -145,10 +153,7 @@
         const resumed = context.resume();
         resumed.catch(() => {});
         const deadline = Date.now() + 20000;
-        preparationTimer = setTimeout(() => {
-          if (version === this.version) { this.stop(); this.message("editorDraft.failed"); }
-        }, 20000);
-        const project = await prepare(deadline);
+        const project = await within(prepare(deadline), deadline);
         if (version !== this.version) return;
         if (!project) { this.stop(); this.message("editorDraft.denied"); return; }
         const settings = project.settings;
@@ -174,10 +179,9 @@
             }
           }
         }
-        const buffer = await context.decodeAudioData(await audio.arrayBuffer());
-        await resumed;
+        const buffer = await within(context.decodeAudioData(await audio.arrayBuffer()), deadline);
+        await within(resumed, deadline);
         if (version !== this.version) return;
-        clearTimeout(preparationTimer);
         this.cache = { ...cached, audio, ...(layers ? { layers } : {}) };
         const size = dimensions(project.width, project.height, settings.aspect);
         this.canvas.width = size.w;
@@ -214,7 +218,7 @@
           this.message("editorDraft.failed");
           throw error;
         }
-      } finally { clearTimeout(preparationTimer); }
+      }
     }
   }
 
