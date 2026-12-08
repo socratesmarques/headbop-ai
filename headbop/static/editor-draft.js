@@ -144,6 +144,7 @@
         const deadline = Date.now() + 20000;
         const project = await prepare(deadline);
         if (version !== this.version) return;
+        if (!project) { this.stop(); this.message("editorDraft.denied"); return; }
         const settings = project.settings;
         const subject = settings.mode === "subject";
         const rig = project.rig;
