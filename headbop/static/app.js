@@ -211,7 +211,13 @@ function setBusy(value, label = "Preparando seu movimento…") {
   if (value) { localPreview.stop(true); if (editorDraft.running) editorDraft.stop(); }
   $("render-overlay").hidden = !value;
   text("render-label", label);
-  if (value) updateProgress();
+  if (value) {
+    $("render-overlay").dataset.phase = "prepare";
+    $("render-steps").hidden = true;
+    text("render-operation", "render.operation");
+    text("render-note", "render.keepOpen");
+    updateProgress();
+  }
   refreshControls();
 }
 
@@ -550,6 +556,8 @@ async function renderProject(full = false) {
   const token = ++renderToken;
   let deadline = Date.now() + 30000;
   notice(""); setBusy(true, "Renderizando cada batida…"); previewStatus("RENDERIZANDO");
+  $("render-steps").hidden = false;
+  text("render-operation", full ? "render.full" : "render.preview");
   try {
     if (state.dirty) await saveSettings(deadline);
     const endpoint = `/api/projects/${state.project.id}/render`;
@@ -558,11 +566,20 @@ async function renderProject(full = false) {
     deadline = Date.now() + renderBudgetSeconds(accepted) * 1000;
     while (token === renderToken) {
       const result = await request(endpoint, { deadline });
-      if (result.status === "queued") text("render-label", "Na fila de renderização…");
-      if (result.status === "rendering") text("render-label", "Renderizando cada batida…");
+      if (result.status === "queued") {
+        $("render-overlay").dataset.phase = "queue";
+        text("render-label", "Na fila de renderização…");
+        text("render-note", "render.queueNote");
+      }
+      if (result.status === "rendering") {
+        $("render-overlay").dataset.phase = "encode";
+        text("render-label", "Renderizando cada batida…");
+        text("render-note", "render.encodeNote");
+      }
       if (Number.isFinite(result.progress)) updateProgress(result.status === "ready" ? 100 : Math.min(99, result.progress));
       if (result.status === "error") { const message = i18n.errorMessage({ code: result.code || "render_failed", detail: result.error, params: result.params }); throw messageError(message.key, message.params); }
       if (result.status === "ready") {
+        $("render-overlay").dataset.phase = "ready";
         updateProgress(100);
         state.previewOnly = Boolean(result.preview_only);
         state.videoURL = `${result.video_url || `/api/projects/${state.project.id}/video`}?v=${Date.now()}`;
