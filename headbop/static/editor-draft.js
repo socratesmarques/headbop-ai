@@ -95,6 +95,7 @@
     }
 
     stop() {
+      const wasRunning = this.running;
       this.version++;
       cancelAnimationFrame(this.frame);
       clearTimeout(this.timer);
@@ -107,6 +108,7 @@
       this.context = null;
       this.running = false;
       this.canvas.hidden = true;
+      if (wasRunning) this.message("editorDraft.done");
       this.onChange();
     }
 
@@ -135,6 +137,7 @@
       this.message("editorDraft.loading");
       this.onChange();
       const Audio = window.AudioContext || window.webkitAudioContext;
+      let preparationTimer;
       try {
         if (!Audio) throw new Error("unsupported browser");
         const context = new Audio();
@@ -142,6 +145,9 @@
         const resumed = context.resume();
         resumed.catch(() => {});
         const deadline = Date.now() + 20000;
+        preparationTimer = setTimeout(() => {
+          if (version === this.version) { this.stop(); this.message("editorDraft.failed"); }
+        }, 20000);
         const project = await prepare(deadline);
         if (version !== this.version) return;
         if (!project) { this.stop(); this.message("editorDraft.denied"); return; }
@@ -171,6 +177,7 @@
         const buffer = await context.decodeAudioData(await audio.arrayBuffer());
         await resumed;
         if (version !== this.version) return;
+        clearTimeout(preparationTimer);
         this.cache = { ...cached, audio, ...(layers ? { layers } : {}) };
         const size = dimensions(project.width, project.height, settings.aspect);
         this.canvas.width = size.w;
@@ -207,7 +214,7 @@
           this.message("editorDraft.failed");
           throw error;
         }
-      }
+      } finally { clearTimeout(preparationTimer); }
     }
   }
 
