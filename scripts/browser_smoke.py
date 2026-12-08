@@ -439,7 +439,9 @@ def main():
                         expect(page.locator(f'#project-history option[value="{initial["id"]}"]')).to_have_count(1)
                         page.locator("#project-history").select_option(initial["id"])
                         page.locator("#open-project-button").click()
-                        ready(page, generate=False)
+                        expect(page.locator("#editor-draft-play")).to_be_enabled(timeout=120000)
+                        assert not page.locator("#preview-video").get_attribute("src")
+                        ready(page)
                         assert project_data(page)["id"] == initial["id"]
                         # A new browser identity never inherits the previous visitor's media.
                         old_guest = page.request.get("/api/auth/session").json()["user"]["id"]
