@@ -306,3 +306,10 @@ compatível com OpenCV. Adicionados testes de propriedade, corte de áudio,
 franquia e reprodução sem POST de render no navegador. CI completo e
 benchmark de capacidade no Render pendentes nesta entrega; sem alteração de
 plano, cobrança ou configuração de produção.
+
+
+## Redesign e galeria pública
+
+Três espaços de vídeo são administrados no painel /admin e exibidos na landing page com reprodução sob demanda. Aceita MP4 H.264, áudio AAC opcional, até 30 s e 6 MiB por slot. Somente mídia explicitamente publicada é pública; projetos continuam privados. Capa JPEG é extraída no servidor. URLs revisionadas, suporte a Range e cache de mídia por 120 segundos evitam downloads simultâneos na abertura. A tabela privada showcase_videos tem três slots, RLS forçado e acesso restrito ao backend. A migration supabase/migrations/20261208150000_showcase_videos.sql deve ser aplicada antes da publicação; o banco de produção não foi alterado.
+
+Validação isolada de FFprobe e FFmpeg: vídeo sintético H.264 de 1 s, 160x120, gerou JPEG 480x360. Testes de API e navegador foram adicionados. Não foi possível clonar o repositório no ambiente local devido a DNS, portanto CI completo e revisão visual no navegador permanecem pendentes. Não houve mudança de plano ou cobrança.
