@@ -7,7 +7,7 @@ from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from headbop.main import AudioClip, create_app, normalize_audio
+from headbop.main import AudioClip, create_app, is_canonical_wav, normalize_audio
 
 
 @pytest.fixture
@@ -88,3 +88,33 @@ def test_full_queue_uses_backend_access_for_offer(tmp_path, monkeypatch):
             assert client.get('/api/access').json()['remaining']==2
         finally:
             app.state.store.active.clear()
+
+
+def test_canonical_pcm_bypasses_ffmpeg_and_preserves_samples(tmp_path, monkeypatch):
+    buffer = io.BytesIO()
+    sf.write(buffer, np.zeros(22050), 22050, format="WAV", subtype="PCM_16")
+    wav = buffer.getvalue()
+    assert is_canonical_wav(wav)
+    target = tmp_path / "audio.wav"
+
+    def no_ffmpeg(*args, **kwargs):
+        raise AssertionError("Canonical WAV must not invoke FFmpeg")
+
+    monkeypatch.setattr("headbop.main.subprocess.run", no_ffmpeg)
+    normalize_audio(wav, target)
+    assert target.read_bytes() == wav
+    assert sf.info(target).duration == 1
+    for malformed in (
+        wav[:-2],
+        wav + b"extra!",
+        wav[:22] + b"\x02\x00" + wav[24:],
+        wav[:36] + b"JUNK" + wav[40:],
+    ):
+        assert not is_canonical_wav(malformed)
+
+
+@pytest.mark.parametrize("duration", [0.4, 30.1])
+def test_canonical_pcm_rejects_out_of_bounds_duration(duration):
+    buffer = io.BytesIO()
+    sf.write(buffer, np.zeros(round(22050 * duration)), 22050, format="WAV", subtype="PCM_16")
+    assert not is_canonical_wav(buffer.getvalue())
