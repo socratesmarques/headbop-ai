@@ -11,6 +11,7 @@ import tempfile
 import warnings
 from contextlib import asynccontextmanager
 from pathlib import Path
+from time import perf_counter
 
 import soundfile as sf
 from fastapi import BackgroundTasks, FastAPI, Form, HTTPException, Request, UploadFile
@@ -44,6 +45,7 @@ from .store import MIB, QuotaError, Store
 MAX_UPLOAD = 20 * 1024 * 1024
 MAX_XML = 64 * 1024 * 1024
 LOGGER = logging.getLogger("headbop")
+ANALYSIS_LOGGER = logging.getLogger("uvicorn.error")
 
 
 class Login(BaseModel):
@@ -529,10 +531,24 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
             if len(store.building) >= 2:
                 raise HTTPException(429, "Há análises em andamento. Tente novamente em instantes.")
             project_id, path = store.create(owner_id, reservation)
+        started = checkpoint = perf_counter()
+        timings = {}
+        stage = "normalize_image"
+        outcome = "failed"
+
+        def advance(next_stage):
+            nonlocal checkpoint, stage
+            now = perf_counter()
+            timings[stage] = round(now - checkpoint, 3)
+            checkpoint, stage = now, next_stage
+
         try:
             width, height = normalize_image(image_data, path / "image.png")
+            advance("decode_audio")
             normalize_audio(audio_data, path / "audio.wav", audio_clip)
+            advance("analyze_audio")
             analysis = analyze_audio(path / "audio.wav")
+            advance("segment_image")
             if foreground_data is not None:
                 mask_size = normalize_image(foreground_data, path / "foreground.png")
                 if mask_size != (width, height) or segmentation_info is None:
@@ -548,6 +564,7 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
                     segmentation = {"method": "none", "available": False, "rect": None,
                                     "kind": "unknown", "confidence": 0.0, "head_rect": None,
                                     "warning": "Não foi possível recortar automaticamente. Selecione uma região manualmente."}
+            advance("prepare_project")
             default_mode = "subject" if (segmentation["available"] and
                                            segmentation.get("confidence", 0) >= 0.55) else "whole"
             selected = Settings.model_validate(settings or recommended_settings(analysis, default_mode)).model_dump()
@@ -561,18 +578,23 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
                 "image_url": f"/api/projects/{project_id}/image",
                 "foreground_url": f"/api/projects/{project_id}/foreground" if segmentation["available"] else None,
             }
+            advance("prepare_rig")
             if selected["engine"] == "v2":
                 prepare_rig(project, path, head_rect)
+            advance("keyframes")
             if restored_frames is not None:
                 if restored_duration is None or abs(restored_duration - project["duration"]) > 1 / 22050 + 1e-6:
                     raise ValueError("A duração da timeline XML não corresponde ao áudio incorporado.")
                 project["keyframes"] = restored_frames
             else:
                 project["keyframes"] = frames_for(project)
+            advance("persist_project")
             reset_render(project)
             with store.lock:
                 store.write(project)
-            return public(project)
+            result = public(project)
+            outcome = "ok"
+            return result
         except Exception:
             with store.lock:
                 shutil.rmtree(path, ignore_errors=True)
@@ -580,6 +602,9 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
         finally:
             with store.lock:
                 store.building.discard(project_id)
+            advance("complete")
+            ANALYSIS_LOGGER.info("Project analysis outcome=%s total=%.3fs stages=%s",
+                                 outcome, perf_counter() - started, timings)
 
     @app.get("/api/health")
     def health():
