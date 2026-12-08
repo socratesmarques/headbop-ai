@@ -10,6 +10,7 @@ import subprocess
 import threading
 import tempfile
 import warnings
+import wave
 from contextlib import asynccontextmanager
 from pathlib import Path
 from time import perf_counter
@@ -924,6 +925,46 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
         if not path.is_file():
             raise HTTPException(404, "Nenhum recorte disponível.")
         return FileResponse(path, media_type="image/png")
+
+    def require_draft_access(request):
+        access = commerce.access(request.state.user["id"])
+        if not access["premium"] and not access["remaining"]:
+            fail(402, "preview_limit")
+
+    @app.get("/api/projects/{project_id}/draft-audio")
+    def draft_audio(project_id: str, request: Request):
+        require_draft_access(request)
+        # Only the user's first six seconds, never a complete export or render.
+        with store.lock:
+            store.read(project_id)
+            path = store.path(project_id) / "audio.wav"
+            if not path.is_file() or path.is_symlink():
+                fail(404, "project_not_found")
+            with wave.open(str(path), "rb") as source:
+                if (source.getnchannels(), source.getsampwidth(), source.getframerate()) != (1, 2, 22050):
+                    fail(422, "invalid_request")
+                samples = source.readframes(6 * 22050)
+            output = io.BytesIO()
+            with wave.open(output, "wb") as target:
+                target.setparams((1, 2, 22050, 0, "NONE", "not compressed"))
+                target.writeframes(samples)
+        return Response(output.getvalue(), media_type="audio/wav")
+
+    @app.get("/api/projects/{project_id}/draft-layer/{layer}")
+    def draft_layer(project_id: str, layer: str, request: Request):
+        require_draft_access(request)
+        names = {"background": "rig-background.png", "body": "rig-body.png", "head": "rig-head.png"}
+        if layer not in names:
+            fail(404, "project_not_found")
+        with store.lock:
+            project = store.read(project_id)
+            path = store.path(project_id) / names[layer]
+            if (not project.get("rig", {}).get("available") or not path.is_file()
+                    or path.is_symlink()):
+                fail(404, "project_not_found")
+            # Read under the lock to keep each response coherent with edits.
+            content = path.read_bytes()
+        return Response(content, media_type="image/png")
 
     @app.get("/api/projects/{project_id}/export")
     def export(project_id: str, request: Request):
