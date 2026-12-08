@@ -406,13 +406,14 @@ function rangeLabels() {
   $("squash-value").value = `${Math.round(Number($("squash").value) * 100)}%`;
 }
 
-async function loadProject(project) {
+async function loadProject(project, reuseMedia = false) {
+  const reuse = reuseMedia && state.project?.id === project.id && state.image
+    && JSON.stringify(state.project.rig) === JSON.stringify(project.rig);
   state.project = project;
   state.mode = project.settings.mode;
   state.motion = project.settings.motion;
   state.engine = project.settings.engine || "legacy";
-  state.image = null;
-  state.mask = null;
+  if (!reuse) { state.image = null; state.mask = null; }
   state.dirty = false;
   state.selectionRequired = false;
   cancelSelection(); brush.reset();
@@ -429,6 +430,7 @@ async function loadProject(project) {
   $("stage-empty").hidden = true;
   $("download-project").href = `/api/projects/${encodeURIComponent(project.id)}/export`;
   invalidatePreview();
+  if (reuse) { drawImage(); refreshControls(); return; }
   try {
     const image = await loadImage(project.image_url);
     if (state.project?.id !== project.id) return;
@@ -503,7 +505,7 @@ document.querySelectorAll("[data-motion]").forEach((button) => button.addEventLi
   setBusy(true);
   try {
     if (state.dirty) await saveSettings();
-    await loadProject(await request(`/api/projects/${state.project.id}/preset?motion=${button.dataset.motion}`, { method: "POST" }));
+    await loadProject(await request(`/api/projects/${state.project.id}/preset?motion=${button.dataset.motion}`, { method: "POST" }), true);
   } catch (error) { handleError(error); }
   finally { setBusy(false); }
 }));
