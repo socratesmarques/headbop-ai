@@ -58,7 +58,20 @@ async function request(url, options = {}) {
   } finally { clearTimeout(timer); }
 }
 
-const audioTrim = new window.HeadbopAudioTrim(() => refreshControls());
+const audioTrim = new window.HeadbopAudioTrim(() => {
+  localPreview?.stop(true);
+  refreshControls();
+});
+const localPreview = new window.HeadbopLocalPreview({
+  canvas: $("local-canvas"), status: $("local-status"), button: $("local-play"), stopButton: $("local-stop"),
+});
+$("local-play").addEventListener("headbop:local-change", refreshControls);
+$("local-play").addEventListener("click", () => {
+  if (state.busy || audioTrim.loading || !state.files.image || !state.files.audio || localPreview.running) return;
+  const access = window.headbopCommerce?.access;
+  if (access && !access.premium && access.remaining === 0) { window.headbopCommerce.open(); return; }
+  localPreview.play(state.files.image, state.files.audio, audioTrim);
+});
 
 function handleError(error) {
   const key = error.messageKey || (error instanceof TypeError ? "error.network" : (i18n.has(error.message) ? error.message : "error.unknown"));
@@ -90,6 +103,7 @@ function refreshControls() {
   $("animation-controls").disabled = state.busy || !hasProject;
   $("v2-controls").disabled = legacy;
   $("analyze-button").disabled = state.busy || audioTrim.loading || !state.files.image || !state.files.audio;
+  $("local-play").disabled = $("analyze-button").disabled || localPreview.running;
   $("render-button").disabled = state.busy || !hasProject || state.selecting || state.selectionRequired || (state.mode === "subject" && !state.project.segmentation.available);
   $("clear-project").disabled = state.busy || !hasProject;
   $("import-button").disabled = state.busy;
@@ -163,6 +177,7 @@ function updateProgress(percent = null) {
 
 function setBusy(value, label = "Preparando seu movimento…") {
   state.busy = value;
+  if (value) localPreview.stop(true);
   $("render-overlay").hidden = !value;
   text("render-label", label);
   if (value) updateProgress();
@@ -400,6 +415,7 @@ async function loadProject(project) {
 function chooseFile(kind, file) {
   if (!file) return;
   if (file.size > 20 * 1024 * 1024) { notice("Cada arquivo pode ter até 20 MB. Escolha um arquivo menor.", true); return; }
+  localPreview.reset();
   state.files[kind] = file;
   i18n.unbind($(`${kind}-name`));
   $(`${kind}-name`).textContent = file.name;
@@ -420,12 +436,17 @@ $("upload-form").noValidate = true; // Dropped File objects are stored without m
 $("upload-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   if (state.busy || audioTrim.loading || !state.files.image || !state.files.audio) return;
-  const body = new FormData(); body.append("image", state.files.image); body.append("audio", state.files.audio);
-  audioTrim.append(body);
   notice(""); setBusy(true, "Encontrando o ritmo da sua música…");
   let created = false;
   try {
-    await window.headbopAuth?.ensure?.();
+    const [clip] = await Promise.all([
+      localPreview.uploadClip(state.files.audio, audioTrim),
+      window.headbopAuth?.ensure?.(),
+    ]);
+    const body = new FormData();
+    body.append("image", state.files.image);
+    body.append("audio", clip || state.files.audio);
+    if (!clip) audioTrim.append(body);
     await loadProject(await request("/api/projects", { method: "POST", body, timeout: 120000 })); created = true;
   }
   catch (error) { handleError(error); }
@@ -710,6 +731,7 @@ $("clear-project").addEventListener("click", async () => {
     await request(`/api/projects/${state.project.id}`, { method: "DELETE" });
     window.headbopAuth?.refreshProjects();
     renderToken += 1; imageToken += 1;
+    localPreview.reset();
     state.project = null; state.image = null; state.mask = null; state.files = { image: null, audio: null }; state.dirty = false; state.selectionRequired = false;
     brush.reset();
     state.mode = "whole"; state.motion = "auto"; state.engine = "v2";
