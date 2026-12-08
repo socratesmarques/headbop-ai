@@ -277,7 +277,6 @@ rascunho nunca são enviados ou aceitos como confiáveis.
 
 Verificação isolada das funções JavaScript publicadas: sinal sintético de
 120 BPM detectado como 120, onze ataques em seis segundos, silêncio sem BPM
-e WAV de 264644 bytes a 22050 Hz. Incluídos testes de cabeçalho PCM, limites,
-fallback e fluxo comercial no CI; a suíte completa e o desempenho real no
+e WAV de 264644 bytes a 22050 Hz. Incluídos testes de cabeçalho PCM, limites e fluxo comercial no CI; a suíte completa e o desempenho real no
 Render ainda não foram executados neste ambiente. Não há promessa de
 latência, capacidade concorrente ou compatibilidade com todos os navegadores.
