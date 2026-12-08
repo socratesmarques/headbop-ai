@@ -14,8 +14,10 @@
   <link rel="stylesheet" href="/static/landing.css">
   <script src="/static/i18n.js" defer></script>
   <script src="/static/auth.js" defer></script>
+  <script src="/static/showcase.js" defer></script>
   <script src="/static/brush.js" defer></script>
   <link rel="stylesheet" href="/static/product.css">
+  <link rel="stylesheet" href="/static/redesign.css">
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://headbop-ai.onrender.com/">
   <meta property="og:url" content="https://headbop-ai.onrender.com/">
@@ -32,7 +34,7 @@
   <a class="skip-link" href="#home" data-i18n="home.skip">Pular para o conteúdo</a>
   <header class="site-header">
     <a class="brand" href="#home" aria-label="Headbop AI, início"><span class="brand-symbol" aria-hidden="true"><i></i><i></i><i></i><i></i></span>headbop<span class="brand-ai">AI</span></a>
-    <nav class="home-nav" aria-label="Headbop"><a href="#how-it-works" data-i18n="home.navHow">Como funciona</a></nav>
+    <nav class="home-nav" aria-label="Headbop"><a href="#showcase-gallery" data-i18n="showcase.nav">Exemplos</a><a href="#how-it-works" data-i18n="home.navHow">Como funciona</a></nav>
     <div class="header-right"><label class="sr-only" for="language-select">Idioma da interface</label><select id="language-select" class="language-select" aria-label="Idioma da interface"><option value="pt-BR">Português</option><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="it">Italiano</option><option value="zh-CN">简体中文</option><option value="hi">हिन्दी</option></select><a id="header-start" class="home-button home-button-small" href="#studio"><span data-i18n="home.start">Começar a criar</span><svg class="ui-arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a><a id="back-home" class="button button-quiet" href="#home" hidden data-i18n="guest.back">Voltar à home</a><button id="import-button" class="button button-quiet" type="button" hidden><svg class="ui-arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg> Abrir projeto</button><input id="import-file" type="file" accept=".xml,application/xml,text/xml" hidden></div>
   </header>
   <main id="home" class="landing">
@@ -45,20 +47,42 @@
         <p class="hero-footnote"><span aria-hidden="true">✓</span> <span data-i18n="home.free">2 previews gratuitos. Sem cadastro. Premium por R$ 15,99.</span></p>
         <div id="home-notice" class="home-notice" role="status" aria-live="polite" hidden></div>
       </div>
-      <figure class="hero-art" id="hero-demo">
-        <div class="demo-top"><span data-i18n="home.demo">FOTO. BATIDA. MOVIMENTO.</span><span class="demo-format">MP4</span></div>
-        <div class="demo-scene">
-          <video id="demo-video" class="demo-media" width="800" height="1200" muted loop playsinline preload="none" poster="/static/demo-photo.jpg" data-src="/static/demo-motion.mp4" data-i18n-aria="home.demoLabel" aria-label="Demonstração de um retrato com fones de ouvido animado pelo Headbop."></video>
-          <div class="demo-scene-label"><span class="demo-status-dot" aria-hidden="true"></span><span data-i18n="home.demoResult">Feito no Headbop</span></div>
+      <section class="showcase" id="showcase-gallery" aria-labelledby="showcase-title">
+        <div class="showcase-heading"><div><p class="home-eyebrow" data-i18n="showcase.kicker">CRIADO NO HEADBOP</p><h2 id="showcase-title" data-i18n="showcase.title">Veja o ritmo em movimento.</h2></div><p data-i18n="showcase.hint">Escolha um vídeo para assistir. Inspire-se e crie o seu.</p></div>
+        <div class="showcase-grid">
+          <article class="showcase-card" data-slot="1">
+            <div class="showcase-media">
+              <img class="showcase-poster" alt="" loading="lazy" hidden>
+              <div class="showcase-empty" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><rect x="4" y="4" width="40" height="40" rx="9" stroke="currentColor" stroke-width="1.5"/><path d="m19 15 14 9-14 9V15Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></div>
+              <video class="showcase-video" controls playsinline preload="none" hidden></video>
+              <button class="showcase-play" type="button" disabled hidden data-i18n-aria="showcase.play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 12 7-12 7V5Z" fill="currentColor"/></svg></button>
+              <span class="showcase-index">01</span>
+            </div>
+            <div class="showcase-meta"><h3 class="showcase-title" data-i18n="showcase.empty">Em breve</h3><span class="showcase-duration" hidden></span></div>
+          </article>
+          <article class="showcase-card" data-slot="2">
+            <div class="showcase-media">
+              <img class="showcase-poster" alt="" loading="lazy" hidden>
+              <div class="showcase-empty" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><rect x="4" y="4" width="40" height="40" rx="9" stroke="currentColor" stroke-width="1.5"/><path d="m19 15 14 9-14 9V15Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></div>
+              <video class="showcase-video" controls playsinline preload="none" hidden></video>
+              <button class="showcase-play" type="button" disabled hidden data-i18n-aria="showcase.play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 12 7-12 7V5Z" fill="currentColor"/></svg></button>
+              <span class="showcase-index">02</span>
+            </div>
+            <div class="showcase-meta"><h3 class="showcase-title" data-i18n="showcase.empty">Em breve</h3><span class="showcase-duration" hidden></span></div>
+          </article>
+          <article class="showcase-card" data-slot="3">
+            <div class="showcase-media">
+              <img class="showcase-poster" alt="" loading="lazy" hidden>
+              <div class="showcase-empty" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><rect x="4" y="4" width="40" height="40" rx="9" stroke="currentColor" stroke-width="1.5"/><path d="m19 15 14 9-14 9V15Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></div>
+              <video class="showcase-video" controls playsinline preload="none" hidden></video>
+              <button class="showcase-play" type="button" disabled hidden data-i18n-aria="showcase.play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 12 7-12 7V5Z" fill="currentColor"/></svg></button>
+              <span class="showcase-index">03</span>
+            </div>
+            <div class="showcase-meta"><h3 class="showcase-title" data-i18n="showcase.empty">Em breve</h3><span class="showcase-duration" hidden></span></div>
+          </article>
         </div>
-        <div class="demo-player">
-          <button id="demo-toggle" type="button" aria-pressed="true" aria-controls="demo-video" aria-label="Reproduzir demonstração"><svg id="demo-play-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="m7 4 9 6-9 6Z" fill="currentColor"/></svg><svg id="demo-pause-icon" viewBox="0 0 20 20" aria-hidden="true" hidden><path d="M6 4v12M14 4v12" stroke="currentColor" stroke-width="3"/></svg></button>
-          <div class="demo-progress" aria-hidden="true"><span id="demo-progress-fill"></span></div>
-          <span id="demo-time" class="demo-time" aria-hidden="true">00:00</span>
-          <span class="demo-silent" data-i18n="home.demoSilent">Sem áudio</span>
-        </div>
-        <figcaption class="demo-caption"><span id="demo-caption-text" data-i18n="home.demoCaption">Uma foto real. Um novo ritmo.</span><a href="https://www.pexels.com/photo/man-with-wristwatch-and-in-headphones-19338623/" target="_blank" rel="noopener noreferrer">Ronê Ferreira / Pexels ↗</a></figcaption>
-      </figure>
+        <p id="showcase-status" class="showcase-status" role="status" aria-live="polite" hidden></p>
+      </section>
     </section>
     <div class="home-feature-strip"><span><i aria-hidden="true">✳</i><span data-i18n="home.strip1">Pincel inteligente</span></span><span><i aria-hidden="true">♫</i><span data-i18n="home.strip2">No ritmo da música</span></span><span><svg class="ui-arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="home.strip3">Seu vídeo em MP4</span></span><span><i aria-hidden="true">⌘</i><span data-i18n="home.strip4">100% código aberto</span></span></div>
     <section id="how-it-works" class="home-how" aria-labelledby="how-title"><p class="home-eyebrow" data-i18n="home.howKicker">DO ZERO AO PLAY</p><h2 id="how-title" data-i18n="home.howTitle">Três passos. Muitas possibilidades.</h2><div class="how-grid">
@@ -79,7 +103,7 @@
       <details><summary data-i18n="commerce.faq4">Meus arquivos ficam guardados?</summary><p data-i18n="commerce.answer4">Os projetos são temporários e podem ser removidos em reinícios ou após o prazo de retenção. Baixe o XML para guardar seu trabalho. A licença permanece vinculada à compra.</p></details>
     </section>
     <nav class="legal-links" aria-label="Informações comerciais"><a href="/terms" data-i18n="commerce.terms">Termos de uso</a><a href="/privacy" data-i18n="commerce.privacy">Privacidade</a><a href="/support" data-i18n="commerce.support">Suporte e reembolsos</a></nav>
-    <footer class="home-footer"><a class="brand" href="#home">headbop<span class="brand-ai">AI</span></a><span data-i18n="home.footer">Feito para transformar ritmo em movimento.</span></footer>
+    <footer class="home-footer"><a class="brand" href="#home">headbop<span class="brand-ai">AI</span></a><span data-i18n="home.footer">Feito para transformar ritmo em movimento.</span><a class="original-credit" href="https://www.pexels.com/photo/man-with-wristwatch-and-in-headphones-19338623/" target="_blank" rel="noopener noreferrer" data-i18n="showcase.credit">Crédito da demonstração original: Ronê Ferreira / Pexels</a></footer>
   </main>
   <section id="account-panel" class="account-panel" hidden>
     <div class="access-strip"><span id="preview-allowance" role="status" aria-live="polite" data-i18n="commerce.checking">Consultando seu acesso…</span><button id="access-button" class="text-button" type="button" data-i18n="commerce.access">Já comprei. Acessar</button></div><div class="account-heading"><p id="account-user" data-i18n="guest.workspace">Seu espaço de criação</p><p class="workspace-privacy" data-i18n="guest.note">Projetos temporários neste navegador. Salve o XML para guardar ou abrir em outro dispositivo.</p></div>
@@ -175,7 +199,15 @@
             <canvas id="image-canvas" tabindex="0" aria-describedby="brush-instruction" hidden aria-label="Imagem do projeto. Ao selecionar área, arraste sobre a cabeça ou personagem."></canvas>
             <canvas id="editor-draft-canvas" hidden data-i18n-aria="editorDraft.canvas"></canvas>
             <video id="preview-video" controls playsinline preload="metadata" hidden aria-label="Vídeo renderizado com áudio"></video>
-            <div id="render-overlay" class="render-overlay" hidden role="status" aria-live="polite" aria-atomic="true"><span class="spinner" aria-hidden="true"></span><button id="cancel-render" type="button" class="button button-quiet" hidden data-i18n="commerce.cancel">Cancelar renderização</button><strong id="render-label">Preparando seu movimento…</strong><div id="render-progress-track" class="render-progress-track indeterminate" role="progressbar" aria-label="Progresso da operação" aria-valuemin="0" aria-valuemax="100"><span id="render-progress-fill"></span></div><span id="render-progress-detail">Processando…</span><span>Preview gratuito: até 6 segundos, com identificação Headbop.</span></div>
+            <div id="render-overlay" class="render-overlay" hidden data-phase="prepare">
+              <div class="render-card">
+                <div class="render-card-top"><span class="render-symbol" aria-hidden="true"><span class="spinner"></span></span><div><p id="render-operation" class="render-operation" data-i18n="render.operation">Preparando projeto</p><strong id="render-label" role="status" aria-live="polite">Preparando seu movimento…</strong></div></div>
+                <div id="render-steps" class="render-steps" hidden aria-hidden="true"><span data-step="prepare" data-i18n="render.prepare">Preparação</span><span data-step="queue" data-i18n="render.queue">Fila</span><span data-step="encode" data-i18n="render.encode">Renderização</span></div>
+                <div class="render-progress-row"><div id="render-progress-track" class="render-progress-track indeterminate" role="progressbar" aria-label="Progresso da operação" aria-valuemin="0" aria-valuemax="100"><span id="render-progress-fill"></span></div><span id="render-progress-detail">Processando…</span></div>
+                <p id="render-note" class="render-note" data-i18n="render.keepOpen">Mantenha esta página aberta enquanto a operação termina.</p>
+                <button id="cancel-render" type="button" class="button button-quiet" hidden data-i18n="commerce.cancel">Cancelar renderização</button>
+              </div>
+            </div>
           </div>
           <div id="selection-toolbar" class="selection-toolbar" hidden><p id="selection-instruction">Arraste para envolver a cabeça ou personagem.<span> Inclua uma pequena margem de fundo.</span></p><div><button id="cancel-selection" class="button button-quiet" type="button">Cancelar</button><button id="apply-selection" class="button button-primary" type="button" disabled>Aplicar recorte</button></div></div>
           <p id="inspection-note" class="inspection-note" hidden></p>
