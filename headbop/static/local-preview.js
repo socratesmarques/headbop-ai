@@ -67,6 +67,7 @@
       stopButton.addEventListener("click", () => this.stop());
       document.addEventListener("visibilitychange", () => { if (document.hidden) this.stop(); });
       window.addEventListener("pagehide", () => this.stop());
+      document.addEventListener("headbop:studio-hidden", () => this.reset());
       window.addEventListener("hashchange", () => { if (location.hash !== "#studio") this.stop(); });
     }
 
@@ -80,6 +81,8 @@
       clearTimeout(this.timer);
       if (this.source) { try { this.source.stop(); } catch (_) { /* Already ended. */ } }
       this.source = null;
+      this.bitmap?.close();
+      this.bitmap = null;
       if (this.context) this.context.close().catch(() => {});
       this.context = null;
       this.running = false;
@@ -106,8 +109,10 @@
       if (cached && cached.file === file && cached.start === start && cached.duration === duration) {
         return cached.promise;
       }
+      if (this.decoding) throw new Error("local decoder busy");
       const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
       if (!Offline) throw new Error("no offline audio");
+      this.decoding = true;
       const promise = (async () => {
         const decoder = new Offline(1, 1, RATE);
         const decoded = await decoder.decodeAudioData(await file.arrayBuffer());
@@ -125,7 +130,7 @@
           for (let i = 0; i < count; i++) mono[i] += data[offset + i] / decoded.numberOfChannels;
         }
         return mono;
-      })();
+      })().finally(() => { this.decoding = false; });
       const entry = { file, start, duration, promise };
       this.cache = entry;
       promise.catch(() => { if (this.cache === entry) this.cache = null; });
@@ -168,7 +173,10 @@
         const decoded = this.decode(audioFile, trim.total, trim.enabled ? trim.start : 0,
           Math.min(30, trim.length));
         const loadedImage = createImageBitmap(imageFile);
-        loadedImage.then(value => { if (version !== this.version) value.close(); }, () => {});
+        loadedImage.then(value => {
+          if (version !== this.version) value.close();
+          else this.bitmap = value;
+        }, () => {});
         const limit = new Promise((_, reject) => {
           timeout = setTimeout(() => reject(new Error("draft timeout")), 10000);
         });
@@ -203,7 +211,11 @@
           const elapsed = context.currentTime - origin;
           const value = analysis.energy[Math.min(analysis.energy.length - 1,
             Math.floor(elapsed / analysis.step))] || 0;
-          const attack = analysis.attacks.findLast(time => time <= elapsed);
+          let attack;
+          for (const time of analysis.attacks) {
+            if (time > elapsed) break;
+            attack = time;
+          }
           const pulse = attack === undefined ? 0 : Math.exp(-(elapsed - attack) * 11);
           ctx.fillStyle = "#10110e"; ctx.fillRect(0, 0, width, height);
           ctx.save();
