@@ -139,6 +139,19 @@ def main():
                     page.locator("#analyze-button").click()
                     expect(page.locator("#render-button")).to_be_enabled(timeout=120000)
                     expect(page.locator("#brush-panel")).to_be_hidden()
+                    # Test a real project draft without posting any render job.
+                    media_posts.clear()
+                    page.route("**/api/projects**", capture_media_post)
+                    page.locator('[data-mode="whole"]').click()
+                    page.locator("#editor-draft-play").click()
+                    expect(page.locator("#editor-draft-canvas")).to_be_visible(timeout=25000)
+                    expect(page.locator("#editor-draft-status")).to_contain_text("Reproduzindo")
+                    assert not media_posts
+                    expect(page.locator("#preview-allowance")).to_contain_text("2 de 2")
+                    page.locator("#editor-draft-stop").click()
+                    expect(page.locator("#editor-draft-canvas")).to_be_hidden()
+                    expect(page.locator("#image-canvas")).to_be_visible()
+                    page.unroute("**/api/projects**", capture_media_post)
                     expect(page.locator("#advanced-settings")).not_to_have_attribute("open", "")
                     page.locator('#advanced-settings > summary').click()
                     for control, value, fallback_value in [('fps', '60', '30'), ('resolution', '1080', '720')]:
