@@ -79,33 +79,34 @@ def main():
                     errors = []
                     page.on("pageerror", lambda error: errors.append(str(error)))
                     page.goto(base)
-                    # The real landing sample remains opt-in for reduced-motion visitors.
-                    expect(page.locator("#demo-video")).to_be_visible()
-                    assert page.locator("#demo-video").get_attribute("src") is None
-                    page.locator("#demo-toggle").click()
-                    page.wait_for_function("() => !document.querySelector('#demo-video').paused && document.querySelector('#demo-video').currentTime > .1")
-                    page.locator("#demo-toggle").focus()
+                    # Gallery starts empty: all three slots, no bundled autoplay.
+                    expect(page.locator(".showcase-card")).to_have_count(3)
+                    expect(page.locator(".showcase-title").first).to_have_text("Em breve")
+                    assert page.locator(".showcase-video[src]").count() == 0
+                    # Publish a fixture using only the disposable local database.
+                    import sqlite3
+                    with sqlite3.connect(directory / "data" / "security.sqlite3") as db:
+                        for slot in (1, 2):
+                            db.execute("INSERT INTO showcase_videos VALUES(?,?,?,?,?,?,?)", (
+                                slot, f"Exemplo {slot}", str(slot) * 32,
+                                (ROOT / "headbop/static/demo-motion.mp4").read_bytes(),
+                                (ROOT / "headbop/static/demo-photo.jpg").read_bytes(), 4, time.time(),
+                            ))
+                    page.reload()
+                    expect(page.locator(".showcase-title").first).to_have_text("Exemplo 1")
+                    expect(page.locator(".showcase-title").nth(1)).to_have_text("Exemplo 2")
+                    assert page.locator(".showcase-video[src]").count() == 0
+                    first = page.locator(".showcase-card").first
+                    first.locator(".showcase-play").focus()
                     page.keyboard.press("Enter")
-                    expect(page.locator("#demo-toggle")).to_have_attribute("aria-pressed", "true")
-                    assert page.locator("#demo-video").evaluate("video => video.paused")
-                    page.keyboard.press("Enter")
-                    page.wait_for_function("() => !document.querySelector('#demo-video').paused")
-                    page.locator(".home-footer").scroll_into_view_if_needed()
-                    page.wait_for_function("() => document.querySelector('#demo-video').paused")
-                    page.emulate_media(reduced_motion="no-preference")
-                    page.locator("#hero-demo").scroll_into_view_if_needed()
-                    page.wait_for_function("() => !document.querySelector('#demo-video').paused")
-                    page.emulate_media(reduced_motion="reduce")
-                    page.wait_for_function("() => document.querySelector('#demo-video').paused")
-                    # A failed media request must preserve the poster and a clear message.
-                    fallback = context.new_page()
-                    fallback.route("**/demo-motion.mp4", lambda route: route.abort())
-                    fallback.goto(base)
-                    fallback.locator("#demo-toggle").click()
-                    expect(fallback.locator("#demo-caption-text")).to_contain_text("Vídeo indisponível")
-                    expect(fallback.locator("#demo-toggle")).to_be_disabled()
-                    assert fallback.locator("#demo-video").get_attribute("poster") == "/static/demo-photo.jpg"
-                    fallback.close()
+                    page.wait_for_function("() => !document.querySelector('.showcase-video').paused")
+                    second = page.locator(".showcase-card").nth(1)
+                    second.locator(".showcase-play").click()
+                    page.wait_for_function("() => document.querySelector('.showcase-video').paused")
+                    for width in [320, 390, 1440]:
+                        page.set_viewport_size({"width": width, "height": 1000})
+                        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
+                    page.screenshot(path=str(results / "showcase-home.png"), full_page=True)
                     page.locator("#start-creating").click()
                     expect(page.locator("#preview-allowance")).to_contain_text("2 de 2")
                     page.locator("#image-file").set_input_files(image)
