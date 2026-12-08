@@ -24,6 +24,7 @@
   <script src="/static/commerce.js" defer></script>
   <script src="/static/audio-trim.js" defer></script>
   <script src="/static/local-preview.js" defer></script>
+  <script src="/static/editor-draft.js" defer></script>
   <script src="/static/app.js" defer></script>
 <script src="/static/analytics.js" defer></script>
 </head>
@@ -172,6 +173,7 @@
           <div class="stage" id="stage">
             <div id="stage-empty" class="stage-empty"><div class="empty-art" aria-hidden="true"><div class="orbit orbit-1"></div><div class="orbit orbit-2"></div><div class="record"><span></span></div><span class="floating-note note-one">♪</span><span class="floating-note note-two">♫</span></div><h3>Todo movimento começa<br>com uma boa batida.</h3><p>Adicione uma imagem e um trecho de música<br>para encontrar o seu ritmo.</p><span class="empty-tag">SEUS ARQUIVOS. SUA CRIAÇÃO.</span></div>
             <canvas id="image-canvas" tabindex="0" aria-describedby="brush-instruction" hidden aria-label="Imagem do projeto. Ao selecionar área, arraste sobre a cabeça ou personagem."></canvas>
+            <canvas id="editor-draft-canvas" hidden data-i18n-aria="editorDraft.canvas"></canvas>
             <video id="preview-video" controls playsinline preload="metadata" hidden aria-label="Vídeo renderizado com áudio"></video>
             <div id="render-overlay" class="render-overlay" hidden role="status" aria-live="polite" aria-atomic="true"><span class="spinner" aria-hidden="true"></span><button id="cancel-render" type="button" class="button button-quiet" hidden data-i18n="commerce.cancel">Cancelar renderização</button><strong id="render-label">Preparando seu movimento…</strong><div id="render-progress-track" class="render-progress-track indeterminate" role="progressbar" aria-label="Progresso da operação" aria-valuemin="0" aria-valuemax="100"><span id="render-progress-fill"></span></div><span id="render-progress-detail">Processando…</span><span>Preview gratuito: até 6 segundos, com identificação Headbop.</span></div>
           </div>
@@ -182,6 +184,11 @@
 
         <div class="beat-panel panel" aria-label="Análise musical"><div class="beat-heading"><div><span class="micro-label">MAPA DO RITMO</span><p id="beat-summary">A sua música define o movimento.</p></div><div class="beat-stat"><strong id="detected-bpm">—</strong><span>BPM DETECTADO</span></div><div class="beat-stat"><strong id="beat-count">—</strong><span>BATIDAS</span></div></div><canvas id="beat-canvas" height="64" aria-label="Energia, batidas, ataques e posição de reprodução"></canvas><label class="sr-only" for="timeline-seek">Posição de reprodução em segundos</label><input id="timeline-seek" class="timeline-seek" type="range" min="0" max="1" value="0" step="0.01" disabled><div class="timeline-labels"><output id="playhead-label" for="timeline-seek">00:00.0</output><span class="timeline-legend"><i class="energy-key"></i>Energia <i class="beat-key"></i>Batidas <i class="onset-key"></i>Ataques</span><span id="duration-label">—</span></div><p id="timeline-hint" class="small-note">Depois do render, arraste a linha do tempo para explorar o vídeo.</p></div>
 
+        <section class="editor-draft-tools" id="editor-draft-tools" hidden>
+          <button id="editor-draft-play" type="button" class="button button-secondary" disabled data-i18n="editorDraft.play">Testar ajustes sem renderizar</button>
+          <button id="editor-draft-stop" type="button" class="button button-quiet" hidden data-i18n="local.stop">Parar teste</button>
+          <p id="editor-draft-status" class="small-note" role="status" aria-live="polite" data-i18n="editorDraft.hint">Prévia local de até 6 s com os ajustes atuais. O MP4 oficial continua separado.</p>
+        </section>
         <div class="export-panel"><div class="export-copy"><h2>Pronto para dar o play?</h2><p id="render-hint">Adicione seus arquivos para gerar a animação.</p></div><button id="render-button" class="button button-primary render-button" type="button" disabled><span aria-hidden="true">▶︎</span> Gerar preview</button></div>
         <div class="download-row"><a id="download-video" class="button button-secondary disabled" href="#" download="headbop.mp4" aria-disabled="true"><span aria-hidden="true">↓</span> Baixar MP4</a><a id="download-project" class="button button-quiet disabled" href="#" download="headbop.xml" aria-disabled="true"><span aria-hidden="true">↓</span> Salvar projeto XML</a><button id="clear-project" class="text-button" type="button" disabled>Limpar sessão</button></div>
         <p class="format-note"><span aria-hidden="true">ⓘ</span> XML guarda imagem, áudio e animação no formato Headbop. Projetos antigos continuam disponíveis no motor Original.</p>
