@@ -77,7 +77,9 @@ $("editor-draft-play").addEventListener("click", async () => {
   setBusy(true);
   try {
     await editorDraft.play(async deadline => {
-      if (!await window.headbopCommerce?.canRender()) return null;
+      const access = await window.headbopCommerce?.refresh();
+      if (!access) throw messageError("error.network");
+      if (!access.premium && !access.remaining) { window.headbopCommerce.open(); return null; }
       if (state.dirty) await saveSettings(deadline);
       return state.project;
     }, request, state.image);
@@ -803,9 +805,7 @@ if (window.headbopI18n && languagePicker) {
 document.addEventListener("headbop:open-project", async (event) => {
   if (state.busy || !event.detail?.id) return;
   notice(""); setBusy(true, "Abrindo seu projeto…");
-  let loaded = false;
-  try { await loadProject(await request(`/api/projects/${encodeURIComponent(event.detail.id)}`)); loaded = true; }
+  try { await loadProject(await request(`/api/projects/${encodeURIComponent(event.detail.id)}`)); }
   catch (error) { handleError(error); }
   finally { setBusy(false); }
-  if (loaded) await renderProject();
 });
