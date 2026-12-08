@@ -87,3 +87,10 @@ select:disabled{cursor:not-allowed;color:var(--muted)}
 .project-history-form select{flex:1}
 .project-history-form button{flex-shrink:0}
 @media(max-width:600px){.account-panel{padding:0 18px}.project-history-form{flex-wrap:wrap}.project-history-form label{width:100%}.project-history-form select{flex-basis:55%}.project-history-form button{max-width:40%;padding:10px;font-size:11px}.account-heading{font-size:12px}}
+
+/* Lightweight editing draft, separate from the official render. */
+.local-draft { display: grid; gap: 8px; margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(128,128,128,.25); }
+.local-draft h3 { font-size: .9rem; margin: 0; }
+.local-draft p { margin: 0; }
+.local-draft canvas { display: block; width: 100%; height: auto; border-radius: 8px; }
+.local-draft [hidden] { display: none !important; }

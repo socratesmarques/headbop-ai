@@ -255,3 +255,28 @@ Fila global cheia retorna `queue_full`, distinta de tarefa já pendente no
 mesmo escopo (`render_pending`). A oferta premium só aparece para acesso
 gratuito informado pelo backend; não altera a admissão e não promete vaga
 imediata quando as quatro vagas estão ocupadas.
+
+
+## Rascunho local e preparação de áudio no navegador
+
+O botão "Testar movimento agora" usa Web Audio e Canvas para estimar energia e
+ataques e animar a imagem inteira por até seis segundos. É um rascunho com
+identificação Headbop, não um MP4 nem uma reprodução fiel do motor v2; não
+grava arquivos no servidor nem reserva franquia de renders oficiais. A UI
+respeita o bloqueio comercial conhecido. Toda autorização de exportação,
+franquia oficial e renderização continua no backend.
+
+Quando há recorte escolhido e a mídia compatível tem até 120 segundos, o
+navegador pode enviar o trecho mono PCM16 22050 Hz em vez do arquivo completo,
+somente se a transferência ficar menor. A decodificação local tem espera
+limitada e fallback para o caminho existente. O servidor aceita sem FFmpeg
+somente WAV canônico de 44 bytes de cabeçalho com tamanhos, duração e parâmetros
+exatos; outros arquivos seguem a validação e o recorte FFmpeg anteriores.
+A análise musical definitiva permanece no servidor; dados de ritmo do
+rascunho nunca são enviados ou aceitos como confiáveis.
+
+Verificação isolada das funções JavaScript publicadas: sinal sintético de
+120 BPM detectado como 120, onze ataques em seis segundos, silêncio sem BPM
+e WAV de 264644 bytes a 22050 Hz. Incluídos testes de cabeçalho PCM, limites e fluxo comercial no CI; a suíte completa e o desempenho real no
+Render ainda não foram executados neste ambiente. Não há promessa de
+latência, capacidade concorrente ou compatibilidade com todos os navegadores.

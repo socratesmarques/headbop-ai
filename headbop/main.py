@@ -5,6 +5,7 @@ import logging
 import os
 import re
 import shutil
+import struct
 import subprocess
 import threading
 import tempfile
@@ -99,7 +100,26 @@ def normalize_image(data: bytes, target: Path) -> tuple[int, int]:
         raise ValueError("Imagem inválida, danificada ou grande demais.") from exc
 
 
+def is_canonical_wav(data: bytes) -> bool:
+    """Recognize only the fixed 44-byte PCM header emitted by our browser encoder."""
+    if not 44 + 22050 <= len(data) <= 44 + 30 * 22050 * 2 or len(data) % 2:
+        return False
+    return (
+        data[:4] == b"RIFF"
+        and data[8:16] == b"WAVEfmt "
+        and data[36:40] == b"data"
+        and struct.unpack_from("<IHHIIHH", data, 16) == (16, 1, 1, 22050, 44100, 2, 16)
+        and struct.unpack_from("<I", data, 4)[0] == len(data) - 8
+        and struct.unpack_from("<I", data, 40)[0] == len(data) - 44
+    )
+
+
 def normalize_audio(data: bytes, target: Path, clip: AudioClip | None = None):
+    # A validated fixed-format PCM clip needs no transcoding. All other files,
+    # including requests with trim fields, use the existing bounded decoder.
+    if clip is None and is_canonical_wav(data):
+        target.write_bytes(data)
+        return
     if not shutil.which("ffmpeg"):
         raise ValueError("FFmpeg não está instalado no servidor.")
     source = target.with_name("upload.audio")

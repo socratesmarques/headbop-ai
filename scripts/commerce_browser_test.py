@@ -119,6 +119,23 @@ def main():
                         page.set_viewport_size({'width':width,'height':1000})
                         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), width
                         page.screenshot(path=str(results / f'audio-trim-{width}.png'), full_page=True)
+                    # The editing draft is local, separate from the official preview quota.
+                    media_posts = []
+
+                    def capture_media_post(route):
+                        if route.request.method == "POST":
+                            media_posts.append(route.request.url)
+                        route.continue_()
+
+                    page.route("**/api/projects**", capture_media_post)
+                    page.locator("#local-play").click()
+                    expect(page.locator("#local-canvas")).to_be_visible(timeout=15000)
+                    expect(page.locator("#local-status")).to_contain_text("Teste local")
+                    expect(page.locator("#preview-allowance")).to_contain_text("2 de 2")
+                    assert not media_posts
+                    page.locator("#local-stop").click()
+                    expect(page.locator("#local-stop")).to_be_hidden()
+                    page.unroute("**/api/projects**", capture_media_post)
                     page.locator("#analyze-button").click()
                     expect(page.locator("#render-button")).to_be_enabled(timeout=120000)
                     expect(page.locator("#brush-panel")).to_be_hidden()

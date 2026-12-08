@@ -53,6 +53,7 @@
     document.body.classList.add("page-home");
     document.querySelector(".skip-link").setAttribute("href", "#home");
     el("preview-video").pause();
+    document.dispatchEvent(new Event("headbop:studio-hidden"));
     showMessage("home-notice", message);
   }
   function expired() {
